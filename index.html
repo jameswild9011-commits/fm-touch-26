@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="FM Touch 26" />
   <meta name="theme-color" content="#090d16" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Ccircle cx='32' cy='38' r='17' fill='%2310b981'/%3E%3Cpath d='M16 22l6-10 10 8 10-8 6 10z' fill='%23fbbf24'/%3E%3C/svg%3E" />
-  <title>FM Touch 26: European Legends Edition</title>
+  <title>FM Touch 26: European Edition (60FPS Smooth Engine)</title>
   <style>
     :root {
       --bg: #090d16;
@@ -226,6 +226,12 @@
     .match-canvas-wrap {
       position: relative; width: 100%; aspect-ratio: 16/10; border-radius: 14px;
       overflow: hidden; border: 1px solid var(--border); background: #070b14;
+    }
+    .fps-badge {
+      position: absolute; top: 10px; right: 10px; z-index: 5;
+      padding: 3px 8px; border-radius: 99px;
+      background: rgba(9, 13, 22, 0.78); border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #34d399; font-size: 11px; font-weight: 800; pointer-events: none;
     }
     canvas { display: block; width: 100%; height: 100%; }
     .goal-banner {
@@ -580,7 +586,8 @@ let trSubTab = 'legends', trSearch = '', trPos = 'ALL';
 let compNat = 'ENG', compView = '1';
 let recNat = 'ENG', recDiv = 1, recSub = 'goals';
 let autoTimer = null, paceMs = 360;
-let activeMatch = null, matchRaf = null, bgCanvas = null, bgMeta = '';
+let activeMatch = null, matchRaf = null, staticBgCanvas = null, staticBgMeta = '';
+const drawOrderPool = new Array(22);
 let _idSeq = 1;
 
 const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
@@ -1638,262 +1645,76 @@ window.openNegModal = function(pid) {
   `);
 };
 
-window.execTransfer = function(pid, zeroForce) {
-  const found = getAllPlayers().find(x => x.p.id === pid); if (!found) return;
-  const { p, club } = found, uc = G.clubs[G.userClubId], on = !!G.forceTransfer;
-  const fee = zeroForce ? 0 : Math.max(0, Number(document.getElementById('neg-fee')?.value) || 0);
-  const wage = Math.max(0, Number(document.getElementById('neg-wage')?.value) || 0);
+window.execTransfer = function(pid, isForceZero = false) {
+  const found = getAllPlayers().find(x => x.p.id === pid);
+  if (!found) return;
+  const { p, club } = found;
+  const uc = G.clubs[G.userClubId];
+  const on = !!G.forceTransfer;
+  const feeInp = document.getElementById('neg-fee');
+  const wageInp = document.getElementById('neg-wage');
   const fb = document.getElementById('neg-fb');
 
-  if (fee > uc.budget) { fb.textContent = '이적 예산이 부족합니다!'; return; }
+  let fee = isForceZero ? 0 : Math.max(0, Number(feeInp ? feeInp.value : 0));
+  let wage = isForceZero ? p.wage : Math.max(0.05, Number(wageInp ? wageInp.value : p.wage));
+
+  // If Force Transfer switch is OFF, validate budget, club asking fee, and player wage demands
   if (!on) {
-    if (club && fee < Math.round(p.val * 1.05)) { fb.textContent = `구단 거절: 최소 ${fmtEok(Math.round(p.val*1.05))} 이상 필요`; return; }
-    if (wage < p.wage * 0.95) { fb.textContent = `선수 거절: 최소 ${fmtWage(p.wage)} 이상 요구`; return; }
+    if (fee > uc.budget) {
+      if (fb) fb.textContent = `❌ 이적 예산이 부족합니다. (현재 예산: ${fmtEok(uc.budget)})`;
+      return;
+    }
+    const askFee = club ? Math.round(p.val * (p.isLegend ? 1.45 : 1.25)) : 0;
+    if (club && fee < askFee) {
+      if (fb) fb.textContent = `❌ ${club.name} 거절: 최소 ${fmtEok(askFee)} 이상을 요구합니다.`;
+      return;
+    }
+    if (wage < Number((p.wage * 0.95).toFixed(2))) {
+      if (fb) fb.textContent = `❌ ${p.name} 거절: 최소 ${fmtWage(p.wage)} 수준의 주급을 원합니다.`;
+      return;
+    }
+  } else if (!isForceZero && fee > uc.budget) {
+    fee = Math.max(0, uc.budget);
   }
 
-  if (club) { club.squad = club.squad.filter(x => x.id !== p.id); applySquadPreset(club, 'first'); }
-  else G.freeAgents = G.freeAgents.filter(x => x.id !== p.id);
-  p.clubId = uc.id; p.wage = wage; uc.squad.unshift(p);
-  uc.budget -= fee;
-  addNews(G, 'transfer', `✅ [오피셜] ${uc.name}, ${p.name} 영입 완료!`, `${p.isLegend?'👑 ':''}${p.name}(${p.age}세, OVR ${p.ovr}) 선수가 이적료 ${fmtEok(fee)}에 합류했습니다.`, p.isLegend);
-  saveSlot(0, true); closeModal(); updateHeader(); renderTransfers(document.getElementById('main-view'));
-  showToast(`${p.isLegend?'👑 ':''}${p.name} 영입 성공!`);
-};
-
-// ---------- TAB: COMPETITIONS ----------
-function renderComps(el) {
-  el.innerHTML = `
-    <div class="flex flex-col gap-4">
-      <div class="flex justify-between items-center flex-wrap gap-2">
-        <div class="flex gap-2 flex-wrap">
-          ${Object.keys(NATIONS).map(n => `<button onclick="compNat='${n}'; if(compView==='ucl') compView='1'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compNat===n&&compView!=='ucl'?'btn-emerald':'btn-dark'}">${NATIONS[n].flag} ${NATIONS[n].name}</button>`).join('')}
-          <button onclick="compView='ucl'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView==='ucl'?'btn-gold':'btn-dark'}">🏆 챔피언스컵</button>
-        </div>
-        ${compView!=='ucl' ? `
-          <div class="flex gap-1">
-            <button onclick="compView='1'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView==='1'?'btn-gold':'btn-dark'}">1부</button>
-            <button onclick="compView='2'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView==='2'?'btn-gold':'btn-dark'}">2부</button>
-            <button onclick="compView='fa'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView==='fa'?'btn-emerald':'btn-dark'}">FA컵</button>
-          </div>
-        ` : ''}
-      </div>
-      <div id="comp-body" class="panel"></div>
-    </div>
-  `;
-
-  const body = document.getElementById('comp-body');
-  if (compView === '1' || compView === '2') {
-    const div = Number(compView), rows = getSortedTable(compNat, div);
-    body.innerHTML = `
-      <h3 class="text-base font-bold" style="margin:0 0 10px;">${NATIONS[compNat].flag} ${NATIONS[compNat]['d'+div]} 순위표 (20팀)</h3>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead><tr><th>순위</th><th>구단</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th style="text-align:right;">승점</th></tr></thead>
-          <tbody>
-            ${rows.map((r,i) => {
-              const rk = i + 1;
-              const z = div===1 ? (rk<=4?'zone-ucl':rk>=18?'zone-rel':'') : (rk<=3?'zone-ucl':'');
-              return `<tr class="${z} ${r.id===G.userClubId?'user-row':''}"><td>${rk}</td><td>${G.clubs[r.id].name}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf-r.ga}</td><td style="text-align:right;" class="text-emerald font-black">${r.pts}</td></tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
+  // Execute financial and squad transfer
+  uc.budget = Math.max(0, Math.round(uc.budget - fee));
+  uc.balance = Math.round(uc.balance - fee);
+  if (club) {
+    club.budget = Math.round(club.budget + fee);
+    club.balance = Math.round(club.balance + fee);
+    club.squad = club.squad.filter(x => x.id !== p.id);
+    club.lineup = club.lineup.filter(id => id !== p.id);
+    club.bench = (club.bench || []).filter(id => id !== p.id);
+    applySquadPreset(club, 'first');
   } else {
-    const cup = compView === 'ucl' ? G.ucl : G.faCups[compNat];
-    body.innerHTML = `
-      <h3 class="text-base font-bold" style="margin:0 0 12px;">${cup.name} ${cup.winner?`— 🏆 우승: ${G.clubs[cup.winner].name}`:''}</h3>
-      <div class="club-grid">
-        ${cup.names.map((rn, idx) => `
-          <div class="card">
-            <div class="text-xs font-bold text-gold" style="margin-bottom:8px;">${rn}</div>
-            <div class="flex flex-col gap-2">
-              ${(cup.rounds[idx]||[]).map(m => `
-                <div style="background:var(--bg); padding:6px 8px; border-radius:8px; font-size:11px;">
-                  <div class="flex justify-between ${m.w===m.h?'text-emerald font-bold':''}"><span>${G.clubs[m.h].name}</span><span>${m.played?m.hg:'-'}</span></div>
-                  <div class="flex justify-between ${m.w===m.a?'text-emerald font-bold':''}"><span>${G.clubs[m.a].name}</span><span>${m.played?m.ag:'-'}</span></div>
-                </div>
-              `).join('') || '<div class="text-xs text-muted">대진 미정</div>'}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-}
-
-// ---------- TAB: RECORDS & AWARDS (득점왕·도움왕·평점왕·클린시트왕·역대 수상) ----------
-function renderRecords(el) {
-  const leagueClubs = Object.values(G.clubs).filter(c => c.nat === recNat && c.div === recDiv);
-  const players = leagueClubs.flatMap(c => c.squad.map(p => ({ p, club: c, avg: p.apps ? p.ratSum / p.apps : 0 })));
-
-  el.innerHTML = `
-    <div class="flex flex-col gap-4">
-      <div class="flex justify-between items-center flex-wrap gap-2">
-        <div class="flex gap-1 flex-wrap">
-          ${[['goals','⚽ 득점왕'],['assists','🎯 도움왕'],['rating','⭐ 최고 평점왕'],['cs','🧤 클린시트왕'],['hof','🏆 역대 수상 기록']].map(([k,lbl]) =>
-            `<button onclick="recSub='${k}'; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recSub===k?(k==='hof'?'btn-gold':'btn-emerald'):'btn-dark'}">${lbl}</button>`
-          ).join('')}
-        </div>
-        ${recSub !== 'hof' ? `
-          <div class="flex gap-1 flex-wrap">
-            ${Object.keys(NATIONS).map(n => `<button onclick="recNat='${n}'; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recNat===n?'btn-sky':'btn-dark'}">${NATIONS[n].flag}</button>`).join('')}
-            <button onclick="recDiv=1; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recDiv===1?'btn-gold':'btn-dark'}">1부</button>
-            <button onclick="recDiv=2; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recDiv===2?'btn-gold':'btn-dark'}">2부</button>
-          </div>
-        ` : ''}
-      </div>
-      <div id="rec-body" class="panel"></div>
-    </div>
-  `;
-
-  const body = document.getElementById('rec-body');
-  if (recSub === 'hof') {
-    body.innerHTML = `
-      <div class="grid-2">
-        <div>
-          <h3 class="text-base font-bold text-gold" style="margin:0 0 10px;">🗓️ 역대 월간 수상 (이달의 선수/감독/영플레이어)</h3>
-          <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
-            ${G.awards.monthly.map(a => `
-              <div class="card">
-                <div class="text-xs font-bold text-emerald" style="margin-bottom:4px;">${a.month} · ${a.league}</div>
-                <div class="text-xs">🏆 선수: <strong>${a.potm?.name || '-'}</strong> (${a.potm?.club || '-'})</div>
-                <div class="text-xs">👔 감독: <strong>${a.motm?.name || '-'}</strong> (${a.motm?.club || '-'})</div>
-                <div class="text-xs">🌟 영플레이어: <strong>${a.ypotm?.name || '-'}</strong> (${a.ypotm?.club || '-'})</div>
-              </div>
-            `).join('') || '<div class="text-xs text-muted">아직 월간 수상 기록이 없습니다. 8월 말부터 자동 집계됩니다.</div>'}
-          </div>
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-gold" style="margin:0 0 10px;">👑 역대 시즌 결산 시상식 (발롱도르·득점왕·베스트11)</h3>
-          <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
-            ${G.awards.seasons.map(s => `
-              <div class="card legend-card">
-                <div class="text-xs font-black text-gold" style="margin-bottom:6px;">${s.year}/${s.year+1} 시즌 (${s.league})</div>
-                <div class="text-xs">👑 발롱도르: <strong>${s.ballonDor}</strong></div>
-                <div class="text-xs">🏆 올해의 선수: <strong>${s.poty}</strong></div>
-                <div class="text-xs">👔 올해의 감독: <strong>${s.moty}</strong></div>
-                <div class="text-xs">⚽ 득점왕 / 🎯 도움왕: <strong>${s.topScorer} / ${s.topAssist}</strong></div>
-                <div class="text-xs">🧤 골든 글러브: <strong>${s.goldenGlove}</strong></div>
-              </div>
-            `).join('') || '<div class="text-xs text-muted">시즌 종료 시 시즌 결산 시상식 기록이 영구 보존됩니다.</div>'}
-          </div>
-        </div>
-      </div>
-    `;
-    return;
+    G.freeAgents = G.freeAgents.filter(x => x.id !== p.id);
   }
 
-  let list = [], valHeader = '골', valFn = x => x.p.goals;
-  if (recSub === 'goals') { list = players.filter(x => x.p.goals > 0).sort((a,b) => b.p.goals - a.p.goals || b.p.assists - a.p.assists).slice(0,20); valHeader = '득점'; valFn = x => x.p.goals; }
-  else if (recSub === 'assists') { list = players.filter(x => x.p.assists > 0).sort((a,b) => b.p.assists - a.p.assists || b.p.goals - a.p.goals).slice(0,20); valHeader = '도움'; valFn = x => x.p.assists; }
-  else if (recSub === 'rating') { list = players.filter(x => x.p.apps >= 1).sort((a,b) => b.avg - a.avg).slice(0,20); valHeader = '평균 평점'; valFn = x => x.avg.toFixed(2); }
-  else if (recSub === 'cs') { list = players.filter(x => x.p.pos === 'GK' && x.p.cs > 0).sort((a,b) => b.p.cs - a.p.cs).slice(0,15); valHeader = '클린시트'; valFn = x => x.p.cs; }
+  p.clubId = uc.id;
+  p.wage = Number(wage.toFixed(2));
+  uc.squad.unshift(p);
+  applySquadPreset(uc, uc.activePreset || 'first');
 
-  body.innerHTML = `
-    <h3 class="text-base font-bold" style="margin:0 0 10px;">${NATIONS[recNat].flag} ${NATIONS[recNat]['d'+recDiv]} — ${valHeader} 순위</h3>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>순위</th><th>선수</th><th>나이</th><th>소속</th><th>출전</th><th style="text-align:right;">${valHeader}</th></tr></thead>
-        <tbody>
-          ${list.map((x, i) => `
-            <tr class="${x.club.id===G.userClubId?'user-row':''}">
-              <td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
-              <td onclick="openPlayerModal('${x.p.id}')" style="cursor:pointer;">${x.p.isLegend?'<span class="badge icon-badge">👑</span> ':''}<strong class="${x.p.isLegend?'text-gold':''}">${x.p.name}</strong></td>
-              <td>${x.p.age}세</td>
-              <td class="text-muted">${x.club.name}</td>
-              <td>${x.p.apps}</td>
-              <td style="text-align:right;" class="text-emerald font-black">${valFn(x)}</td>
-            </tr>
-          `).join('') || '<tr><td colspan="6" class="text-muted" style="text-align:center; padding:20px;">시즌 경기가 진행되면 개인 기록이 집계됩니다.</td></tr>'}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
+  addNews(
+    G,
+    'transfer',
+    `✍️ [오피셜] ${uc.name}, ${p.isLegend ? '👑 ' : ''}${p.name} 영입 확정!`,
+    `${club ? club.name + '에서 ' : '자유계약(FA)으로 '}이적료 ${fmtEok(fee)}, 주급 ${fmtWage(p.wage)} 조건에 합류했습니다.${on ? ' (⚡ 무조건 영입 적용)' : ''}`,
+    !!p.isLegend
+  );
 
-// ---------- TAB: CLUB & FINANCES & SAVES ----------
-function renderClub(el) {
-  const uc = G.clubs[G.userClubId];
-  const curW = uc.squad.reduce((s,p)=>s+p.wage,0);
-  const pool = uc.budget + Math.round(uc.wageBudget * 10);
-
-  el.innerHTML = `
-    <div class="grid-2">
-      <div class="panel flex flex-col gap-3">
-        <strong class="text-base">💰 재정 & 예산 조정</strong>
-        <div class="grid-2 text-xs">
-          <div class="card"><div class="text-muted">이적 예산</div><div class="text-lg font-black text-emerald">${fmtEok(uc.budget)}</div></div>
-          <div class="card"><div class="text-muted">구단 잔고 / 구장</div><div class="text-sm font-bold text-gold">${fmtEok(uc.balance)} · ${(uc.stadium/1000).toFixed(0)}k석</div></div>
-        </div>
-        <div>
-          <label class="text-xs text-muted">이적 예산 ↔ 주급 예산 (${fmtWage(uc.wageBudget)} / 사용 ${fmtWage(curW)})</label>
-          <input type="range" min="0" max="${pool}" value="${uc.budget}" oninput="const c=G.clubs[G.userClubId]; c.budget=Number(this.value); c.wageBudget=Math.max(5, Number(((${pool}-c.budget)/10).toFixed(1))); updateHeader(); renderClub(document.getElementById('main-view'))" class="w-full" />
-        </div>
-        <strong class="text-sm" style="margin-top:6px;">🏋️ 훈련 집중</strong>
-        <div class="flex flex-wrap gap-2">
-          ${['균형','공격','수비','피지컬','전술'].map(f => `<button onclick="G.training='${f}'; renderClub(document.getElementById('main-view'))" class="btn btn-sm ${G.training===f?'btn-emerald':'btn-dark'}">${f}</button>`).join('')}
-        </div>
-      </div>
-
-      <div class="panel flex flex-col gap-3">
-        <strong class="text-base">🌱 유스 아카데미 (16세 유망주)</strong>
-        <div class="flex flex-col gap-2">
-          ${uc.youth.map(p => `
-            <div class="card flex justify-between items-center text-xs">
-              <div><span class="badge pos-${p.pos}">${p.pos}</span> <strong>${p.name}</strong> (${p.age}세 · OVR ${p.ovr} / POT ${p.pot})</div>
-              <button onclick="callUpYouth('${p.id}')" class="btn btn-emerald btn-sm">1군 콜업</button>
-            </div>
-          `).join('') || '<div class="text-xs text-muted">대기 중인 유망주가 없습니다.</div>'}
-        </div>
-
-        <strong class="text-base" style="margin-top:8px;">💾 세이브 / 로드</strong>
-        <div class="flex flex-col gap-2">
-          ${[1,2,3].map(s => {
-            const raw = SafeStore.get(SAVE_PREFIX + s + '_m'), m = raw ? JSON.parse(raw) : null;
-            return `
-              <div class="card flex justify-between items-center text-xs">
-                <div><strong>슬롯 ${s}</strong> ${m?`— ${m.club} (S${m.season})`:'(비어 있음)'}</div>
-                <div class="flex gap-1">
-                  <button onclick="saveSlot(${s}); renderClub(document.getElementById('main-view'))" class="btn btn-emerald btn-sm">저장</button>
-                  ${m?`<button onclick="loadSlot(${s})" class="btn btn-gold btn-sm">로드</button>`:''}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-        <div class="flex gap-2">
-          <button onclick="exportJSON()" class="btn btn-dark btn-sm">JSON 내보내기</button>
-          <label class="btn btn-dark btn-sm text-gold" style="cursor:pointer;">JSON 불러오기 <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" /></label>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-window.callUpYouth = function(pid) {
-  const uc = G.clubs[G.userClubId], i = uc.youth.findIndex(p=>p.id===pid);
-  if (i !== -1) { uc.squad.push(uc.youth.splice(i,1)[0]); showToast('유망주 1군 승격 완료!'); renderClub(document.getElementById('main-view')); }
-};
-window.exportJSON = function() {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(G)], { type: 'application/json' }));
-  a.download = `fm_touch_26_s${G.season}_d${G.day}.json`; a.click();
-};
-window.importJSON = function(e) {
-  const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => { try { G = JSON.parse(r.result); enterGame(); showToast('JSON 세이브를 불러왔습니다!'); } catch { showToast('올바르지 않은 JSON 파일입니다.'); } };
-  r.readAsText(f);
+  closeModal();
+  updateHeader();
+  renderTransfersList();
+  saveSlot(0, true);
+  showToast(`🎉 ${p.name} 영입 완료!`);
 };
 
-// ---------- TAB: SILKY-SMOOTH 60FPS 2.5D TV BROADCAST MATCH ENGINE ----------
+// ---------- TAB: TRUE 60FPS CONTINUOUS-PHYSICS 2.5D TV BROADCAST MATCH ENGINE ----------
 const SKINS = ['#fde0c4','#f1c27d','#e0ac69','#c68642','#8d5524'];
 const HAIRS = ['#111827','#27272a','#451a03','#78350f','#b45309','#facc15'];
-
-function getStepMs(spd) {
-  return spd===0.25 ? 2400 : spd===0.5 ? 1600 : spd===1 ? 1050 : spd===2 ? 520 : 240;
-}
+const PITCH_W = 105, PITCH_H = 68;
 
 function renderMatchTab(el) {
   const todayM = getUserMatchOnDay(G.day);
@@ -1902,8 +1723,8 @@ function renderMatchTab(el) {
       <div class="panel" style="text-align:center; padding:40px 20px;">
         <div style="font-size:36px; margin-bottom:10px;">🏟️</div>
         <h2 class="text-lg font-black" style="margin:0 0 6px;">오늘은 공식 경기가 없는 날입니다</h2>
-        <p class="text-xs text-muted" style="margin:0 0 18px;">상단의 [+1일] 또는 [▶ 계속 진행]으로 경기일까지 이동하거나, 지금 바로 친선경기로 부드러운 60fps 2.5D 중계 엔진을 테스트해 보세요!</p>
-        <button onclick="startFriendly()" class="btn btn-emerald">⚽ 60fps 2.5D 친선경기 바로 테스트</button>
+        <p class="text-xs text-muted" style="margin:0 0 18px;">상단의 [+1일] 또는 [▶ 계속 진행]으로 경기일까지 이동하거나, 지금 바로 친선경기로 연속 물리 60fps 2.5D 중계 엔진을 테스트해 보세요!</p>
+        <button onclick="startFriendly()" class="btn btn-emerald">⚽ 친선경기 바로 테스트</button>
       </div>
     `;
     return;
@@ -1922,7 +1743,7 @@ function renderMatchTab(el) {
           <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:4px 16px; font-size:20px; font-weight:900;">
             <span id="m-hg">${m.hg}</span> : <span id="m-ag">${m.ag}</span>
           </div>
-          <div class="text-xs"><span class="text-gold font-bold">${m.nm.comp}</span> · <span id="m-min" class="text-emerald font-bold">${String(m.min).padStart(2,'0')}'</span></div>
+          <div class="text-xs"><span class="text-gold font-bold">${m.nm.comp}</span> · <span id="m-min" class="text-emerald font-bold">${String(Math.floor(m.matchMin)).padStart(2,'0')}'</span></div>
         </div>
         <div class="flex items-center gap-2" style="flex:1;">
           <div class="club-crest" style="background:${m.ac.c1}; border:2px solid ${m.ac.c2};">${m.ac.short}</div>
@@ -1934,6 +1755,7 @@ function renderMatchTab(el) {
         <div class="col-8 flex flex-col gap-3">
           <div class="match-canvas-wrap">
             <canvas id="match-canvas"></canvas>
+            <div id="m-fps-badge" class="fps-badge">60 FPS</div>
             <div id="m-goal-pop" class="goal-banner hidden">
               <div class="goal-banner-inner">
                 <div style="font-size:32px; font-weight:900; color:#fff;">GOAL!!</div>
@@ -1946,7 +1768,7 @@ function renderMatchTab(el) {
             <div class="flex items-center gap-2 flex-wrap">
               <button id="m-play-btn" onclick="toggleMatchPlay()" class="btn btn-emerald btn-sm">${m.playing?'⏸ 일시정지':'▶ 킥오프'}</button>
               <div class="flex gap-1" style="background:var(--bg); padding:3px; border-radius:8px;">
-                ${[0.25,0.5,1,2,4].map(s => `<button onclick="setMatchSpd(${s})" class="btn btn-sm m-spd ${m.spd===s?'btn-emerald':'text-muted'}" data-s="${s}">${s}x</button>`).join('')}
+                ${[0.5,1,1.5,2,4].map(s => `<button onclick="setMatchSpd(${s})" class="btn btn-sm m-spd ${m.spd===s?'btn-emerald':'text-muted'}" data-s="${s}">${s}x</button>`).join('')}
               </div>
               <div class="flex gap-1" style="background:var(--bg); padding:3px; border-radius:8px;">
                 <button onclick="setMatchCam('tv25d')" class="btn btn-sm m-cam ${m.cam==='tv25d'?'btn-gold':'text-muted'}" data-c="tv25d">📺 2.5D TV 중계</button>
@@ -1987,8 +1809,8 @@ function renderMatchTab(el) {
   resizeMatchCv();
   renderLiveRatings();
   if (matchRaf) cancelAnimationFrame(matchRaf);
-  activeMatch.lastFrameTs = performance.now();
-  matchRaf = requestAnimationFrame(matchLoop);
+  activeMatch.lastFrameTime = performance.now();
+  matchRaf = requestAnimationFrame(matchFrame);
 }
 
 window.startFriendly = function() {
@@ -2001,42 +1823,63 @@ window.launchMatch = function(nm) {
   stopAuto();
   const hc = G.clubs[nm.h], ac = G.clubs[nm.a];
   const uHome = hc.id === G.userClubId;
-  const mkT = (c, isH) => {
+
+  const mkTeam = (c, isH) => {
     const sl = FORMATIONS[c.tactics.formation];
     return c.lineup.map((pid, idx) => {
-      const p = c.squad.find(x=>x.id===pid) || c.squad[0];
-      const s = sl[idx] || { x:50, y:50 };
-      const bx = isH ? s.x : 100 - s.x, by = isH ? s.y : 100 - s.y;
+      const p = c.squad.find(x => x.id === pid) || c.squad[0];
+      const s = sl[idx] || { pos:'MF', x:50, y:50 };
+      const anchorX = (isH ? s.x : 100 - s.x) * (PITCH_W / 100);
+      const anchorY = (isH ? s.y : 100 - s.y) * (PITCH_H / 100);
+      const maxSpeed = 6.2 + ((p.stats ? p.stats.pac : p.ovr) / 99) * 2.5;
       return {
-        pid: p.id, p, num: idx+1, bx, by, rx: bx, ry: by, tx: bx, ty: by,
-        stam: p.stam, rat: 6.5, runPhase: Math.random()*6,
-        skin: SKINS[idx % SKINS.length], hair: HAIRS[(idx*2) % HAIRS.length]
+        pid: p.id, p, team: isH ? 0 : 1, idx, num: idx + 1, role: s.pos,
+        anchorX, anchorY,
+        x: anchorX, y: anchorY, vx: 0, vy: 0, tx: anchorX, ty: anchorY,
+        angle: isH ? 0 : Math.PI, animPhase: idx * 0.7, seed: idx * 1.9 + (isH ? 0.3 : 4.1),
+        skin: SKINS[(idx + (isH ? 0 : 2)) % SKINS.length],
+        hair: HAIRS[(idx + (isH ? 1 : 3)) % HAIRS.length],
+        maxSpeed, stam: p.stam, rat: 6.5, diveTimer: 0, diveDir: 0
       };
     });
   };
-  const crowd = Array.from({length:110}, () => ({
+
+  const hT = mkTeam(hc, true);
+  const aT = mkTeam(ac, false);
+  const allP = [...hT, ...aT];
+  for (let i = 0; i < 22; i++) drawOrderPool[i] = allP[i];
+
+  const crowd = Array.from({ length: 90 }, () => ({
     rx: Math.random(), ry: Math.random(),
-    col: pick([hc.c1, hc.c2, ac.c1, '#e2e8f0', '#fbbf24']), off: Math.random()*6
+    col: pick([hc.c1, hc.c2, ac.c1, '#e2e8f0', '#fbbf24']), off: Math.random() * 6
   }));
 
   activeMatch = {
-    nm, hc, ac, uHome, min:0, playing:false, done:false, spd:1, cam:'tv25d', subs:5,
-    hg:0, ag:0, netShake:0, netSide:0, goalFlash:0, timeSec:0, lastFrameTs:0, simAccum:0,
-    ball: { rx:50, ry:50, z:0, tx:50, ty:50, vz:0 },
-    hT: mkT(hc, true), aT: mkT(ac, false), crowd,
-    st: { hTk:1, aTk:1, hSh:0, aSh:0, hSot:0, aSot:0, hXg:0, aXg:0 },
-    logs: [{ cls:'text-emerald font-bold', txt:"00' 양 팀 선수들이 2.5D 스타디움에 입장했습니다. [▶ 킥오프]를 눌러 시작하세요!" }]
+    nm, hc, ac, uHome,
+    matchMin: 0, simTime: 0, playing: false, done: false, spd: 1, cam: 'tv25d', subs: 5,
+    hg: 0, ag: 0, netShake: 0, netSide: 0, goalFlash: 0, resetTimer: 0,
+    lastFrameTime: 0, fpsFrames: 0, fpsLastTs: 0, lastDisplayedMin: -1, lastScoreStr: '0:0', lastStatSec: -1,
+    camX: PITCH_W * 0.5, camY: PITCH_H * 0.5,
+    ball: {
+      x: PITCH_W * 0.5, y: PITCH_H * 0.5, z: 0, vx: 0, vy: 0, vz: 0,
+      carrier: hT[9] || hT[1], intendedReceiver: null, lastTouchTeam: 0, lastPasser: null,
+      kickCooldown: 0.4, decisionTimer: 0.9, trail: []
+    },
+    hT, aT, allP, crowd,
+    st: { hPoss: 0.5, aPoss: 0.5, hSh: 0, aSh: 0, hSot: 0, aSot: 0, hXg: 0, aXg: 0 },
+    logs: [{ cls: 'text-emerald font-bold', txt: "00' 양 팀 선수들이 60fps 2.5D 스타디움에 입장했습니다. [▶ 킥오프]를 눌러 시작하세요!" }]
   };
-  bgMeta = '';
+  staticBgMeta = '';
   switchTab('match');
 };
 
 function resizeMatchCv() {
   const c = document.getElementById('match-canvas'); if (!c || !c.parentElement) return;
   const r = c.parentElement.getBoundingClientRect();
-  c.width = Math.max(320, Math.round(r.width));
-  c.height = Math.max(200, Math.round(r.height));
-  bgMeta = ''; // trigger offscreen background cache rebuild
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  c.width = Math.max(320, Math.round(r.width * dpr));
+  c.height = Math.max(200, Math.round(r.height * dpr));
+  staticBgMeta = '';
 }
 
 window.toggleMatchPlay = function() {
@@ -2053,12 +1896,17 @@ window.setMatchSpd = function(s) {
 window.setMatchCam = function(c) {
   if (!activeMatch) return;
   activeMatch.cam = c;
-  bgMeta = '';
+  staticBgMeta = '';
   document.querySelectorAll('.m-cam').forEach(b => b.className = `btn btn-sm m-cam ${b.dataset.c===c?'btn-gold':'text-muted'}`);
 };
 window.instantFinish = function() {
   if (!activeMatch || activeMatch.done) return;
-  while (activeMatch.min < 90) simMinute();
+  const m = activeMatch;
+  m.playing = false;
+  while (m.matchMin < 90) {
+    stepPhysics(0.25);
+  }
+  updateMatchDom(true);
 };
 window.exitMatch = function() {
   if (matchRaf) { cancelAnimationFrame(matchRaf); matchRaf = null; }
@@ -2069,7 +1917,7 @@ window.exitMatch = function() {
 };
 
 function addLog(min, txt, cls = 'text-muted') {
-  const line = `${String(min).padStart(2,'0')}' ${txt}`;
+  const line = `${String(Math.floor(min)).padStart(2,'0')}' ${txt}`;
   activeMatch.logs.unshift({ cls, txt: line });
   const box = document.getElementById('m-comm');
   if (box) {
@@ -2078,138 +1926,346 @@ function addLog(min, txt, cls = 'text-muted') {
   }
 }
 
-// TRUE 60FPS DELTA-TIME LOOP (Zero Stuttering!)
-function matchLoop(ts) {
+// TRUE 60FPS CONTINUOUS REAL-TIME PHYSICS LOOP
+function matchFrame(now) {
   if (!activeMatch || currentTab !== 'match') return;
   const m = activeMatch;
-  const dt = Math.min(0.05, Math.max(0.001, (ts - (m.lastFrameTs || ts)) / 1000));
-  m.lastFrameTs = ts;
-  m.timeSec += dt;
+  const rawDt = Math.min(Math.max((now - (m.lastFrameTime || now)) / 1000, 0.001), 0.033);
+  m.lastFrameTime = now;
 
-  // Decoupled simulation clock
+  // Live FPS counter (updated once per 0.5s, zero DOM thrash)
+  m.fpsFrames++;
+  if (!m.fpsLastTs) m.fpsLastTs = now;
+  if (now - m.fpsLastTs >= 500) {
+    const fps = Math.round((m.fpsFrames * 1000) / (now - m.fpsLastTs));
+    const fb = document.getElementById('m-fps-badge');
+    if (fb) fb.textContent = `${Math.min(120, Math.max(1, fps))} FPS`;
+    m.fpsFrames = 0; m.fpsLastTs = now;
+  }
+
   if (m.playing && !m.done) {
-    m.simAccum += dt * 1000;
-    const step = getStepMs(m.spd);
-    if (m.simAccum >= step) {
-      m.simAccum -= step;
-      simMinute();
-    }
+    const dt = rawDt * m.spd;
+    stepPhysics(dt);
+    updateMatchDom(false);
   }
 
-  // Smooth 60fps interpolation for ball & players (continuous even at 0.25x!)
-  const pLerp = Math.min(1, dt * (m.spd <= 0.5 ? 3.2 : m.spd === 1 ? 5.2 : 9.0));
-  const bLerp = Math.min(1, dt * (m.spd <= 0.5 ? 5.0 : m.spd === 1 ? 7.8 : 13.0));
+  // Smooth critically-damped broadcast camera tracking ball + lookahead
+  const lookX = clamp(m.ball.x + m.ball.vx * 0.25, 16, PITCH_W - 16);
+  const lookY = clamp(m.ball.y + m.ball.vy * 0.2, 14, PITCH_H - 14);
+  const ck = 1 - Math.exp(-3.4 * rawDt);
+  m.camX += (lookX - m.camX) * ck;
+  m.camY += (lookY - m.camY) * ck;
 
-  m.ball.rx += (m.ball.tx - m.ball.rx) * bLerp;
-  m.ball.ry += (m.ball.ty - m.ball.ry) * bLerp;
-  if (m.ball.z > 0 || m.ball.vz !== 0) {
-    m.ball.z += m.ball.vz * dt * 26;
-    m.ball.vz -= 2.9 * dt;
-    if (m.ball.z <= 0) {
-      m.ball.z = 0;
-      m.ball.vz = Math.abs(m.ball.vz) > 0.35 ? -m.ball.vz * 0.42 : 0;
-    }
-  }
-
-  if (m.netShake > 0) m.netShake = Math.max(0, m.netShake - dt * 2.2);
-  if (m.goalFlash > 0) m.goalFlash = Math.max(0, m.goalFlash - dt * 1.4);
-
-  for (let i = 0; i < m.hT.length; i++) {
-    const t = m.hT[i];
-    const dx = (t.tx - t.rx) * pLerp, dy = (t.ty - t.ry) * pLerp;
-    t.rx += dx; t.ry += dy;
-    t.runPhase += Math.hypot(dx, dy) * 0.65 + (m.playing ? dt * 2.4 : 0);
-  }
-  for (let i = 0; i < m.aT.length; i++) {
-    const t = m.aT[i];
-    const dx = (t.tx - t.rx) * pLerp, dy = (t.ty - t.ry) * pLerp;
-    t.rx += dx; t.ry += dy;
-    t.runPhase += Math.hypot(dx, dy) * 0.65 + (m.playing ? dt * 2.4 : 0);
-  }
-
-  drawPitch();
-  matchRaf = requestAnimationFrame(matchLoop);
+  drawPitch60();
+  matchRaf = requestAnimationFrame(matchFrame);
 }
 
-function simMinute() {
+function stepPhysics(dt) {
   const m = activeMatch;
-  m.min++;
-  const cl = document.getElementById('m-min'); if (cl) cl.textContent = `${String(m.min).padStart(2,'0')}'`;
-  m.hT.forEach(t => t.stam = clamp(t.stam - 0.25, 25, 100));
-  m.aT.forEach(t => t.stam = clamp(t.stam - 0.25, 25, 100));
+  const b = m.ball;
+  m.simTime += dt;
 
-  const hProb = clamp(0.5 + (getClubStr(m.hc) + 2 - getClubStr(m.ac)) * 0.015 + (m.hc.tactics.mentality - m.ac.tactics.mentality) * 0.02, 0.28, 0.72);
-  const hBall = Math.random() < hProb;
-  const att = hBall ? m.hT : m.aT, def = hBall ? m.aT : m.hT;
-  if (hBall) m.st.hTk++; else m.st.aTk++;
+  // Match clock: 90 minutes in ~105 real seconds at 1x speed
+  if (m.resetTimer <= 0) {
+    m.matchMin += dt * 0.86;
+    if (m.matchMin >= 90) { m.matchMin = 90; finishMatch(); return; }
+  }
 
-  const car = pick(att.slice(1));
-  const nx = clamp(car.bx + (hBall ? 14 : -14) + rand(-10, 10), 6, 94);
-  const ny = clamp(car.by + rand(-14, 14), 8, 92);
-  const dist = Math.hypot(nx - m.ball.rx, ny - m.ball.ry);
-  m.ball.tx = nx; m.ball.ty = ny;
-  if (dist > 22) m.ball.vz = clamp(dist * 0.028, 0.65, 1.5);
+  if (m.netShake > 0) m.netShake = Math.max(0, m.netShake - dt * 2.1);
+  if (m.goalFlash > 0) m.goalFlash = Math.max(0, m.goalFlash - dt * 1.1);
+  if (b.kickCooldown > 0) b.kickCooldown = Math.max(0, b.kickCooldown - dt);
 
-  m.hT.forEach((t,i) => {
-    if (i===0) { t.tx=7; t.ty=clamp(50+(m.ball.ty-50)*0.25,36,64); return; }
-    t.tx = clamp(t.bx + (m.ball.tx-50)*0.35 + (m.hc.tactics.mentality-3)*4 + rand(-4,4), 12, 92);
-    t.ty = clamp(t.by + (m.ball.ty-50)*0.2 + rand(-5,5), 8, 92);
-  });
-  m.aT.forEach((t,i) => {
-    if (i===0) { t.tx=93; t.ty=clamp(50+(m.ball.ty-50)*0.25,36,64); return; }
-    t.tx = clamp(t.bx + (m.ball.tx-50)*0.35 - (m.ac.tactics.mentality-3)*4 + rand(-4,4), 8, 88);
-    t.ty = clamp(t.by + (m.ball.ty-50)*0.2 + rand(-5,5), 8, 92);
-  });
+  // Smooth post-goal jog back to kickoff positions (NO TELEPORT!)
+  if (m.resetTimer > 0) {
+    m.resetTimer -= dt;
+    b.x += (PITCH_W * 0.5 - b.x) * (1 - Math.exp(-4.5 * dt));
+    b.y += (PITCH_H * 0.5 - b.y) * (1 - Math.exp(-4.5 * dt));
+    b.z = Math.max(0, b.z - dt * 4);
+    for (let i = 0; i < 22; i++) {
+      const p = m.allP[i];
+      p.tx = p.anchorX; p.ty = p.anchorY;
+      steerPlayer(p, dt, 0.85);
+    }
+    if (m.resetTimer <= 0) {
+      b.x = PITCH_W * 0.5; b.y = PITCH_H * 0.5; b.z = 0; b.vx = 0; b.vy = 0; b.vz = 0;
+      const kickTeam = m.netSide === 1 ? m.aT : m.hT;
+      b.carrier = kickTeam[9] || kickTeam[1];
+      b.lastTouchTeam = b.carrier.team;
+      b.decisionTimer = 0.7;
+    }
+    return;
+  }
 
-  if (Math.random() < 0.21) {
-    const sh = pick(att.slice(5)), as = pick(att.slice(3)), gk = def[0];
-    const xg = Number(clamp(0.06 + Math.random()*0.3 + (sh.p.ovr-72)*0.006, 0.04, 0.62).toFixed(2));
-    m.ball.tx = hBall ? 98.5 : 1.5; m.ball.ty = 50 + rand(-7, 7); m.ball.vz = 1.2 + Math.random()*0.6;
-    if (hBall) { m.st.hSh++; m.st.hXg += xg; } else { m.st.aSh++; m.st.aXg += xg; }
+  // Possession time tracking
+  if (b.lastTouchTeam === 0) m.st.hPoss += dt; else m.st.aPoss += dt;
 
-    const r = Math.random();
-    if (r < xg * 0.85) {
-      if (hBall) { m.hg++; m.st.hSot++; } else { m.ag++; m.st.aSot++; }
-      m.netShake = 1.6; m.netSide = hBall ? 1 : -1; m.goalFlash = 1.0;
-      sh.p.goals++; sh.p.mGoals++; sh.rat = clamp(sh.rat + 1.1, 1, 10);
-      if (as && as !== sh) { as.p.assists++; as.p.mAssists++; as.rat = clamp(as.rat + 0.5, 1, 10); }
-      const hgEl = document.getElementById('m-hg'), agEl = document.getElementById('m-ag');
-      if (hgEl) hgEl.textContent = m.hg; if (agEl) agEl.textContent = m.ag;
-      const leg = sh.p.isLegend || (as && as.p.isLegend);
-      addLog(m.min, `${sh.p.isLegend?'👑 ':'⚽ '}골!! ${sh.p.name} 득점!${as&&as!==sh?` (도움: ${as.p.name})`:''} (xG ${xg})`, leg?'text-gold font-black':'text-emerald font-bold');
-      const gp = document.getElementById('m-goal-pop'), gt = document.getElementById('m-goal-txt');
-      if (gp && gt) { gt.textContent = `${sh.p.isLegend?'👑 ':''}${sh.p.name}`; gp.classList.remove('hidden'); setTimeout(()=>gp.classList.add('hidden'), 1600); }
-    } else if (r < xg * 1.8) {
-      if (hBall) m.st.hSot++; else m.st.aSot++;
-      gk.rat = clamp(gk.rat + 0.3, 1, 10);
-      addLog(m.min, `🧤 ${sh.p.name}의 슈팅을 ${gk.p.name}가 선방합니다!`, 'text-sky');
+  // 1) Update tactical targets & continuous steering for all 22 players
+  const ballNormX = (b.x - PITCH_W * 0.5) / (PITCH_W * 0.5);
+  const ballNormY = (b.y - PITCH_H * 0.5) / (PITCH_H * 0.5);
+
+  // Find closest defender to press the ball
+  let pressH = null, pressA = null, bestDH = 999, bestDA = 999;
+  for (let i = 0; i < 22; i++) {
+    const p = m.allP[i];
+    if (p.role === 'GK' || p === b.carrier) continue;
+    const d = Math.hypot(p.x - b.x, p.y - b.y);
+    if (p.team === 0 && d < bestDH) { bestDH = d; pressH = p; }
+    if (p.team === 1 && d < bestDA) { bestDA = d; pressA = p; }
+  }
+
+  for (let i = 0; i < 22; i++) {
+    const p = m.allP[i];
+    const isH = p.team === 0;
+    const club = isH ? m.hc : m.ac;
+    const mentShift = (club.tactics.mentality - 3) * 3.8 * (isH ? 1 : -1);
+    p.stam = clamp(p.stam - dt * 0.14, 28, 100);
+    if (p.diveTimer > 0) p.diveTimer = Math.max(0, p.diveTimer - dt);
+
+    if (p.role === 'GK') {
+      const gx = isH ? 3.2 : PITCH_W - 3.2;
+      const goalY = clamp(PITCH_H * 0.5 + (b.y - PITCH_H * 0.5) * 0.26, PITCH_H * 0.5 - 5.2, PITCH_H * 0.5 + 5.2);
+      p.tx = gx; p.ty = goalY;
+      steerPlayer(p, dt, 1.0);
+    } else if (p === b.carrier) {
+      // Carrier dribbles smoothly toward opponent goal, curving away from nearest defender
+      const goalX = isH ? PITCH_W - 8 : 8;
+      let dirX = goalX - p.x, dirY = (PITCH_H * 0.5 - p.y) * 0.45 + Math.sin(m.simTime * 0.9 + p.seed) * 4.5;
+      const oppPress = isH ? pressA : pressH;
+      if (oppPress) {
+        const odx = p.x - oppPress.x, ody = p.y - oppPress.y, od = Math.hypot(odx, ody);
+        if (od < 7 && od > 0.1) { dirX += (odx / od) * 6; dirY += (ody / od) * 8; }
+      }
+      const dl = Math.hypot(dirX, dirY) || 1;
+      p.tx = clamp(p.x + (dirX / dl) * 14, 4, PITCH_W - 4);
+      p.ty = clamp(p.y + (dirY / dl) * 14, 4, PITCH_H - 4);
+      steerPlayer(p, dt, 0.92);
+    } else if (p === b.intendedReceiver && !b.carrier) {
+      // Smooth intercept sprint toward incoming pass
+      p.tx = clamp(b.x + b.vx * 0.35, 3, PITCH_W - 3);
+      p.ty = clamp(b.y + b.vy * 0.35, 3, PITCH_H - 3);
+      steerPlayer(p, dt, 1.05);
+    } else if ((isH && p === pressH && b.lastTouchTeam === 1) || (!isH && p === pressA && b.lastTouchTeam === 0)) {
+      // Smooth pressing defender
+      p.tx = clamp(b.x + b.vx * 0.15, 3, PITCH_W - 3);
+      p.ty = clamp(b.y + b.vy * 0.15, 3, PITCH_H - 3);
+      steerPlayer(p, dt, 0.98);
     } else {
-      addLog(m.min, `💨 ${sh.p.name}의 슈팅이 벗어납니다.`);
+      // Smooth continuous formation shift + deterministic sinusoidal off-the-ball runs (ZERO random jitter!)
+      const attPush = (b.lastTouchTeam === p.team ? 7.5 : -5.5) * (isH ? 1 : -1);
+      const runX = Math.sin(m.simTime * 0.55 + p.seed) * 3.5;
+      const runY = Math.cos(m.simTime * 0.48 + p.seed * 1.3) * 3.2;
+      p.tx = clamp(p.anchorX + ballNormX * 16 + attPush + mentShift + runX, 6, PITCH_W - 6);
+      p.ty = clamp(p.anchorY + ballNormY * 9 + runY, 4, PITCH_H - 4);
+      steerPlayer(p, dt, 0.88);
     }
   }
 
-  // Throttled DOM stats update (only once per simulated minute)
-  const s = m.st, hp = Math.round(s.hTk/(s.hTk+s.aTk)*100);
-  const pEl = document.getElementById('ms-poss'); if (pEl) pEl.textContent = `${hp}% - ${100-hp}%`;
-  const shEl = document.getElementById('ms-sh'); if (shEl) shEl.textContent = `${s.hSh} - ${s.aSh}`;
-  const soEl = document.getElementById('ms-sot'); if (soEl) soEl.textContent = `${s.hSot} - ${s.aSot}`;
-  const xgEl = document.getElementById('ms-xg'); if (xgEl) xgEl.textContent = `${s.hXg.toFixed(2)} - ${s.aXg.toFixed(2)}`;
-  if (m.min % 4 === 0) renderLiveRatings();
-  if (m.min >= 90) finishMatch();
+  // 2) Continuous Ball Physics & AI Decisions
+  if (b.carrier) {
+    const c = b.carrier;
+    const isH = c.team === 0;
+    const footX = c.x + Math.cos(c.angle) * (0.95 + Math.sin(c.animPhase * 2) * 0.18);
+    const footY = c.y + Math.sin(c.angle) * (0.95 + Math.sin(c.animPhase * 2) * 0.18);
+    const bk = 1 - Math.exp(-22 * dt);
+    b.x += (footX - b.x) * bk;
+    b.y += (footY - b.y) * bk;
+    b.z = 0; b.vx = c.vx; b.vy = c.vy; b.vz = 0;
+
+    // Clean pressing tackle check
+    const opp = isH ? pressA : pressH;
+    if (opp && b.kickCooldown <= 0 && Math.hypot(opp.x - c.x, opp.y - c.y) < 1.85) {
+      const defEdge = ((opp.p.stats ? opp.p.stats.def : opp.p.ovr) - (c.p.stats ? c.p.stats.dri : c.p.ovr)) * 0.01;
+      if (Math.random() < clamp(0.35 + defEdge, 0.18, 0.65) * dt * 4.5) {
+        b.carrier = opp; b.lastTouchTeam = opp.team; b.kickCooldown = 0.55; b.decisionTimer = 0.7;
+        opp.rat = clamp(opp.rat + 0.15, 1, 10);
+      }
+    }
+
+    // Smooth Pass / Shoot Decision Timer
+    b.decisionTimer -= dt;
+    const distGoal = Math.hypot((isH ? PITCH_W : 0) - c.x, PITCH_H * 0.5 - c.y);
+    if (b.decisionTimer <= 0 && b.kickCooldown <= 0) {
+      if (distGoal < 25 && (c.role === 'FW' || c.role === 'MF' || distGoal < 16)) {
+        // Shoot toward a goal corner with realistic 3D arc!
+        const targetX = isH ? PITCH_W + 1.5 : -1.5;
+        const targetY = PITCH_H * 0.5 + (Math.random() - 0.5) * 8.2;
+        const dx = targetX - b.x, dy = targetY - b.y, d = Math.hypot(dx, dy) || 1;
+        const shotSpd = 26 + ((c.p.stats ? c.p.stats.sho : c.p.ovr) / 99) * 10;
+        b.vx = (dx / d) * shotSpd; b.vy = (dy / d) * shotSpd;
+        b.vz = 3.2 + Math.random() * 4.2;
+        b.lastPasser = b.lastPasser === c ? null : b.lastPasser;
+        b.shooter = c; b.carrier = null; b.intendedReceiver = null; b.kickCooldown = 0.35;
+        const xg = Number(clamp(0.45 - distGoal * 0.014 + ((c.p.ovr - 75) * 0.005), 0.05, 0.58).toFixed(2));
+        if (isH) { m.st.hSh++; m.st.hXg += xg; } else { m.st.aSh++; m.st.aXg += xg; }
+      } else {
+        // Lead-predicted pass to best open teammate
+        const mates = (isH ? m.hT : m.aT).filter(t => t !== c && t.role !== 'GK');
+        let bestMate = null, bestScore = -999;
+        for (let i = 0; i < mates.length; i++) {
+          const t = mates[i];
+          const prog = isH ? (t.x - c.x) : (c.x - t.x);
+          const d = Math.hypot(t.x - c.x, t.y - c.y);
+          if (d < 6 || d > 44) continue;
+          const sc = prog * 0.9 - Math.abs(d - 18) * 0.3 + Math.sin(m.simTime + t.seed) * 5;
+          if (sc > bestScore) { bestScore = sc; bestMate = t; }
+        }
+        if (bestMate) {
+          const leadX = clamp(bestMate.x + bestMate.vx * 0.45, 4, PITCH_W - 4);
+          const leadY = clamp(bestMate.y + bestMate.vy * 0.45, 4, PITCH_H - 4);
+          const dx = leadX - b.x, dy = leadY - b.y, d = Math.hypot(dx, dy) || 1;
+          const passSpd = clamp(15 + d * 0.45, 16, 28);
+          b.vx = (dx / d) * passSpd; b.vy = (dy / d) * passSpd;
+          b.vz = d > 24 ? 5.8 : 0.4;
+          b.lastPasser = c; b.shooter = null; b.carrier = null; b.intendedReceiver = bestMate;
+          b.kickCooldown = 0.25;
+        }
+        b.decisionTimer = 0.8 + Math.random() * 0.9;
+      }
+    }
+  } else {
+    // Free-flight 3D ball physics
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    if (b.z > 0 || b.vz !== 0) {
+      b.vz -= 22 * dt;
+      if (b.z <= 0) {
+        b.z = 0;
+        b.vz = Math.abs(b.vz) > 1.2 ? -b.vz * 0.42 : 0;
+      }
+    }
+    const drag = Math.exp(-1.15 * dt);
+    b.vx *= drag; b.vy *= drag;
+
+    // Goal detection (between posts: y in [30.3, 37.7])
+    if (b.y > 30.2 && b.y < 37.8 && (b.x <= 0 || b.x >= PITCH_W)) {
+      const homeScored = b.x >= PITCH_W;
+      const gk = homeScored ? m.aT[0] : m.hT[0];
+      const gkDist = Math.hypot(gk.x - b.x, gk.y - b.y);
+      const saveProb = clamp(0.45 - gkDist * 0.07 + ((gk.p.ovr - 78) * 0.008), 0.08, 0.55);
+      if (b.shooter && Math.random() < saveProb) {
+        // Smooth GK Diving Save!
+        gk.diveTimer = 0.65; gk.diveDir = b.y > gk.y ? 1 : -1;
+        gk.rat = clamp(gk.rat + 0.35, 1, 10);
+        if (homeScored) m.st.hSot++; else m.st.aSot++;
+        b.x = homeScored ? PITCH_W - 2.5 : 2.5;
+        b.vx = homeScored ? -9 : 9; b.vy = (Math.random() - 0.5) * 10; b.vz = 3.2;
+        b.carrier = null; b.shooter = null; b.kickCooldown = 0.35;
+        addLog(m.matchMin, `🧤 ${gk.p.name}의 환상적인 다이빙 선방!`, 'text-sky');
+      } else {
+        // GOAL!!
+        if (homeScored) { m.hg++; m.st.hSot++; } else { m.ag++; m.st.aSot++; }
+        m.netShake = 1.6; m.netSide = homeScored ? 1 : -1; m.goalFlash = 1.4; m.resetTimer = 2.2;
+        const sc = b.shooter || (homeScored ? m.hT[9] : m.aT[9]);
+        const as = b.lastPasser && b.lastPasser !== sc && b.lastPasser.team === sc.team ? b.lastPasser : null;
+        sc.p.goals++; sc.p.mGoals++; sc.rat = clamp(sc.rat + 1.1, 1, 10);
+        if (as) { as.p.assists++; as.p.mAssists++; as.rat = clamp(as.rat + 0.5, 1, 10); }
+        const leg = sc.p.isLegend || (as && as.p.isLegend);
+        addLog(m.matchMin, `${sc.p.isLegend?'👑 ':'⚽ '}골!! ${sc.p.name} 득점!${as?` (도움: ${as.p.name})`:''}`, leg?'text-gold font-black':'text-emerald font-bold');
+        const gp = document.getElementById('m-goal-pop'), gt = document.getElementById('m-goal-txt');
+        if (gp && gt) { gt.textContent = `${sc.p.isLegend?'👑 ':''}${sc.p.name}`; gp.classList.remove('hidden'); setTimeout(()=>gp.classList.add('hidden'), 1800); }
+        b.vx *= 0.15; b.vy *= 0.15; b.shooter = null;
+        updateMatchDom(true);
+        return;
+      }
+    }
+
+    // Pitch boundary bounce (keeps play flowing smoothly)
+    if (b.x < 0.8) { b.x = 0.8; b.vx = Math.abs(b.vx) * 0.5; b.shooter = null; }
+    if (b.x > PITCH_W - 0.8) { b.x = PITCH_W - 0.8; b.vx = -Math.abs(b.vx) * 0.5; b.shooter = null; }
+    if (b.y < 0.8) { b.y = 0.8; b.vy = Math.abs(b.vy) * 0.6; }
+    if (b.y > PITCH_H - 0.8) { b.y = PITCH_H - 0.8; b.vy = -Math.abs(b.vy) * 0.6; }
+
+    // Ball reception / interception
+    if (b.kickCooldown <= 0 && b.z < 2.2) {
+      for (let i = 0; i < 22; i++) {
+        const p = m.allP[i];
+        const reach = p.role === 'GK' ? 2.4 : 1.75;
+        if (Math.hypot(p.x - b.x, p.y - b.y) < reach) {
+          b.carrier = p; b.intendedReceiver = null; b.shooter = null;
+          b.lastTouchTeam = p.team; b.kickCooldown = 0.25; b.decisionTimer = 0.65 + Math.random() * 0.8;
+          break;
+        }
+      }
+    }
+  }
 }
 
-function projectPt(x, y, z, w, h, cam) {
+function steerPlayer(p, dt, speedScale) {
+  const dx = p.tx - p.x, dy = p.ty - p.y;
+  const dist = Math.hypot(dx, dy);
+  const maxS = p.maxSpeed * speedScale * (0.78 + (p.stam / 100) * 0.22);
+  let dvx = 0, dvy = 0;
+  if (dist > 0.05) {
+    const spd = maxS * Math.min(1, dist / 4);
+    dvx = (dx / dist) * spd; dvy = (dy / dist) * spd;
+  }
+  const k = 1 - Math.exp(-7.5 * dt);
+  p.vx += (dvx - p.vx) * k;
+  p.vy += (dvy - p.vy) * k;
+  p.x = clamp(p.x + p.vx * dt, 1.5, PITCH_W - 1.5);
+  p.y = clamp(p.y + p.vy * dt, 1.5, PITCH_H - 1.5);
+
+  const curSpd = Math.hypot(p.vx, p.vy);
+  if (curSpd > 0.35) {
+    const targetAng = Math.atan2(p.vy, p.vx);
+    let diff = targetAng - p.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    p.angle += diff * (1 - Math.exp(-10 * dt));
+    p.animPhase += curSpd * dt * 1.45;
+  }
+}
+
+function updateMatchDom(force) {
+  const m = activeMatch;
+  const curMin = Math.floor(m.matchMin);
+  if (force || curMin !== m.lastDisplayedMin) {
+    m.lastDisplayedMin = curMin;
+    const cl = document.getElementById('m-min');
+    if (cl) cl.textContent = `${String(curMin).padStart(2,'0')}'`;
+    if (curMin % 5 === 0 || force) renderLiveRatings();
+  }
+  const scStr = `${m.hg}:${m.ag}`;
+  if (force || scStr !== m.lastScoreStr) {
+    m.lastScoreStr = scStr;
+    const hgEl = document.getElementById('m-hg'), agEl = document.getElementById('m-ag');
+    if (hgEl) hgEl.textContent = m.hg;
+    if (agEl) agEl.textContent = m.ag;
+  }
+  const sec = Math.floor(m.simTime);
+  if (force || sec !== m.lastStatSec) {
+    m.lastStatSec = sec;
+    const s = m.st, tot = s.hPoss + s.aPoss || 1, hp = Math.round((s.hPoss / tot) * 100);
+    const pEl = document.getElementById('ms-poss'); if (pEl) pEl.textContent = `${hp}% - ${100-hp}%`;
+    const shEl = document.getElementById('ms-sh'); if (shEl) shEl.textContent = `${s.hSh} - ${s.aSh}`;
+    const soEl = document.getElementById('ms-sot'); if (soEl) soEl.textContent = `${s.hSot} - ${s.aSot}`;
+    const xgEl = document.getElementById('ms-xg'); if (xgEl) xgEl.textContent = `${s.hXg.toFixed(2)} - ${s.aXg.toFixed(2)}`;
+  }
+}
+
+// 2.5D PROJECTION & ZERO-LAG RENDERING
+function projectM(mx, my, mz, w, h, cam, panX) {
+  const nx = mx / PITCH_W, ny = my / PITCH_H;
   if (cam === 'top2d') {
-    const pad = 16;
-    return { sx: pad + (x/100)*(w-pad*2), sy: pad + (y/100)*(h-pad*2) - z*4, sc: 1 };
+    const pad = Math.round(w * 0.03);
+    return { sx: pad + nx * (w - pad * 2), sy: pad + ny * (h - pad * 2) - mz * 3, sc: w / 720 };
   }
   if (cam === 'behind3d') {
-    const inv = 1 - clamp(x/100, 0, 1);
+    const inv = 1 - clamp(nx, 0, 1);
     const persp = 0.36 + inv * 0.64;
-    return { sx: w*0.5 + ((y-50)/50)*(w*0.47)*persp, sy: h*0.23 + inv*(h*0.7) - z*9*persp, sc: persp*1.12 };
+    return {
+      sx: w * 0.5 + (ny - 0.5) * (w * 0.94) * persp,
+      sy: h * 0.23 + inv * (h * 0.7) - mz * (h * 0.018) * persp,
+      sc: persp * (w / 680)
+    };
   }
-  const ny = clamp(y/100, 0, 1), persp = 0.68 + ny * 0.32;
-  return { sx: w*0.5 + ((x-50)/50)*(w*0.47)*persp, sy: h*0.26 + ny*(h*0.65) - z*8.5*persp, sc: persp*0.95 };
+  // 2.5D TV Broadcast with subtle smooth horizontal pan
+  const persp = 0.68 + clamp(ny, 0, 1) * 0.32;
+  const shift = (panX - 0.5) * w * 0.08;
+  return {
+    sx: w * 0.5 + ((nx - 0.5) * (w * 0.96) - shift) * persp,
+    sy: h * 0.25 + clamp(ny, 0, 1) * (h * 0.66) - mz * (h * 0.019) * persp,
+    sc: persp * (w / 720)
+  };
 }
 
 function drawQuad(ctx, pts, fill, stroke = null) {
@@ -2220,132 +2276,150 @@ function drawQuad(ctx, pts, fill, stroke = null) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
 }
 
-// OFFSCREEN BACKGROUND CANVAS CACHING (Pre-rendered ONCE per resize/cam change!)
-function ensureBgCache(w, h, m) {
+function ensureStaticBg(w, h, m) {
   const key = `${w}x${h}_${m.cam}`;
-  if (bgCanvas && bgMeta === key) return;
-  if (!bgCanvas) bgCanvas = document.createElement('canvas');
-  bgCanvas.width = w; bgCanvas.height = h;
-  bgMeta = key;
-  const ctx = bgCanvas.getContext('2d');
+  if (staticBgCanvas && staticBgMeta === key) return;
+  if (!staticBgCanvas) staticBgCanvas = document.createElement('canvas');
+  staticBgCanvas.width = w; staticBgCanvas.height = h;
+  staticBgMeta = key;
+  const ctx = staticBgCanvas.getContext('2d');
 
   if (m.cam !== 'top2d') {
     ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
-    [w*0.18, w*0.82].forEach(lx => {
-      const g = ctx.createRadialGradient(lx, h*0.04, 2, lx, h*0.04, w*0.22);
-      g.addColorStop(0, 'rgba(254,249,195,0.34)'); g.addColorStop(1, 'rgba(254,249,195,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h*0.35);
+    [w * 0.18, w * 0.82].forEach(lx => {
+      const g = ctx.createRadialGradient(lx, h * 0.04, 2, lx, h * 0.04, w * 0.22);
+      g.addColorStop(0, 'rgba(254,249,195,0.3)'); g.addColorStop(1, 'rgba(254,249,195,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h * 0.35);
     });
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h*0.06, w, h*0.19);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h * 0.06, w, h * 0.19);
   } else {
     ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
   }
 
   for (let i = 0; i < 10; i++) {
+    const x1 = (i / 10) * PITCH_W, x2 = ((i + 1) / 10) * PITCH_W;
     drawQuad(ctx, [
-      projectPt(i*10,0,0,w,h,m.cam), projectPt((i+1)*10,0,0,w,h,m.cam),
-      projectPt((i+1)*10,100,0,w,h,m.cam), projectPt(i*10,100,0,w,h,m.cam)
-    ], i%2===0 ? '#15803d' : '#166534');
+      projectM(x1, 0, 0, w, h, m.cam, 0.5), projectM(x2, 0, 0, w, h, m.cam, 0.5),
+      projectM(x2, PITCH_H, 0, w, h, m.cam, 0.5), projectM(x1, PITCH_H, 0, w, h, m.cam, 0.5)
+    ], i % 2 === 0 ? '#15803d' : '#166534');
   }
 
-  const ln = (x1,y1,x2,y2) => {
-    const a = projectPt(x1,y1,0,w,h,m.cam), b = projectPt(x2,y2,0,w,h,m.cam);
-    ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke();
+  const ln = (x1, y1, x2, y2) => {
+    const a = projectM(x1, y1, 0, w, h, m.cam, 0.5), b = projectM(x2, y2, 0, w, h, m.cam, 0.5);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
   };
-  ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 1.6;
-  ln(0,0,100,0); ln(100,0,100,100); ln(100,100,0,100); ln(0,100,0,0); ln(50,0,50,100);
-  ln(0,22,16,22); ln(16,22,16,78); ln(16,78,0,78); ln(100,22,84,22); ln(84,22,84,78); ln(84,78,100,78);
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = Math.max(1.2, w / 500);
+  ln(0, 0, PITCH_W, 0); ln(PITCH_W, 0, PITCH_W, PITCH_H); ln(PITCH_W, PITCH_H, 0, PITCH_H); ln(0, PITCH_H, 0, 0);
+  ln(PITCH_W * 0.5, 0, PITCH_W * 0.5, PITCH_H);
+  ln(0, 14, 16.5, 14); ln(16.5, 14, 16.5, 54); ln(16.5, 54, 0, 54);
+  ln(PITCH_W, 14, PITCH_W - 16.5, 14); ln(PITCH_W - 16.5, 14, PITCH_W - 16.5, 54); ln(PITCH_W - 16.5, 54, PITCH_W, 54);
 }
 
-function drawHumanoid(ctx, t, cl, p, m) {
-  const s = p.sc, px = p.sx, py = p.sy, sw = Math.sin(t.runPhase) * 4.5 * s;
+function draw3DGoal60(ctx, side, w, h, m, panX) {
+  const gx = side === -1 ? 0 : PITCH_W, bx = side === -1 ? -3.2 : PITCH_W + 3.2, gh = 2.8;
+  const sh = (m.netShake > 0 && m.netSide === side) ? Math.sin(m.simTime * 36) * m.netShake * 1.1 : 0;
+  const pTL = projectM(gx, 30.3, gh, w, h, m.cam, panX), pTR = projectM(gx, 37.7, gh, w, h, m.cam, panX);
+  const pBL = projectM(gx, 30.3, 0, w, h, m.cam, panX), pBR = projectM(gx, 37.7, 0, w, h, m.cam, panX);
+  const bTL = projectM(bx + sh, 30.3, gh * 0.85, w, h, m.cam, panX), bTR = projectM(bx + sh, 37.7, gh * 0.85, w, h, m.cam, panX);
+  const bBL = projectM(bx + sh, 30.3, 0, w, h, m.cam, panX), bBR = projectM(bx + sh, 37.7, 0, w, h, m.cam, panX);
+  drawQuad(ctx, [pTL, pTR, bTR, bTL], 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.35)');
+  drawQuad(ctx, [bTL, bTR, bBR, bBL], 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.35)');
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, w / 340);
+  ctx.beginPath(); ctx.moveTo(pBL.sx, pBL.sy); ctx.lineTo(pTL.sx, pTL.sy); ctx.lineTo(pTR.sx, pTR.sy); ctx.lineTo(pBR.sx, pBR.sy); ctx.stroke();
+}
+
+function drawHumanoid60(ctx, t, cl, p, m) {
+  const s = p.sc, px = p.sx, py = p.sy;
+  const sw = Math.sin(t.animPhase) * 4.5 * s;
   const leg = t.p && t.p.isLegend;
 
-  if (leg) {
-    const pulse = 1 + Math.sin(m.timeSec * 6) * 0.12;
-    ctx.beginPath(); ctx.ellipse(px, py + 1*s, 13*s*pulse, 5.5*s*pulse, 0, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(251,191,36,0.95)'; ctx.lineWidth = 2.2*s; ctx.stroke();
-  }
-  ctx.beginPath(); ctx.ellipse(px, py + 1.5*s, 7.5*s, 3*s, 0, 0, Math.PI*2);
-  ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fill();
+  // Ground shadow (ZERO shadowBlur!)
+  ctx.beginPath(); ctx.ellipse(px, py + 1.5 * s, 7.2 * s, 2.8 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
 
-  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5*s; ctx.lineCap = 'round';
+  if (leg) {
+    ctx.beginPath(); ctx.ellipse(px, py + 1 * s, 12.5 * s, 5 * s, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(251,191,36,0.92)'; ctx.lineWidth = 2 * s; ctx.stroke();
+  }
+
+  // Smooth diving lean for GK
+  const diveOff = t.diveTimer > 0 ? t.diveDir * 8 * s * (t.diveTimer / 0.65) : 0;
+
+  // Legs
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.4 * s; ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(px - 2*s, py - 6*s); ctx.lineTo(px - 2.4*s + sw, py + 0.5*s);
-  ctx.moveTo(px + 2*s, py - 6*s); ctx.lineTo(px + 2.4*s - sw, py + 0.5*s);
+  ctx.moveTo(px - 2 * s, py - 6 * s); ctx.lineTo(px - 2.4 * s + sw, py + 0.5 * s);
+  ctx.moveTo(px + 2 * s, py - 6 * s); ctx.lineTo(px + 2.4 * s - sw, py + 0.5 * s);
   ctx.stroke();
 
-  ctx.fillStyle = cl.c2; ctx.fillRect(px - 4*s, py - 10*s, 8*s, 4.5*s);
-  ctx.fillStyle = cl.c1; ctx.fillRect(px - 4.6*s, py - 18*s, 9.2*s, 8.8*s);
-  ctx.strokeStyle = leg ? '#fbbf24' : cl.c2; ctx.lineWidth = 1.2*s;
-  ctx.strokeRect(px - 4.6*s, py - 18*s, 9.2*s, 8.8*s);
+  // Shorts & Jersey
+  ctx.fillStyle = cl.c2; ctx.fillRect(px - 4 * s + diveOff * 0.4, py - 10 * s, 8 * s, 4.5 * s);
+  ctx.fillStyle = cl.c1; ctx.fillRect(px - 4.6 * s + diveOff * 0.7, py - 18 * s, 9.2 * s, 8.8 * s);
+  ctx.strokeStyle = leg ? '#fbbf24' : cl.c2; ctx.lineWidth = 1.1 * s;
+  ctx.strokeRect(px - 4.6 * s + diveOff * 0.7, py - 18 * s, 9.2 * s, 8.8 * s);
 
-  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(7, Math.round(7.5*s))}px sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.num, px, py - 13.5*s);
+  // Number
+  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(7, Math.round(7.5 * s))}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(t.num, px + diveOff * 0.7, py - 13.5 * s);
 
-  ctx.beginPath(); ctx.arc(px, py - 21.5*s, 3.5*s, 0, Math.PI*2); ctx.fillStyle = t.skin; ctx.fill();
-  ctx.beginPath(); ctx.arc(px, py - 22.8*s, 3.3*s, Math.PI, Math.PI*2); ctx.fillStyle = t.hair; ctx.fill();
+  // Head & Hair
+  ctx.beginPath(); ctx.arc(px + diveOff, py - 21.5 * s, 3.4 * s, 0, Math.PI * 2); ctx.fillStyle = t.skin; ctx.fill();
+  ctx.beginPath(); ctx.arc(px + diveOff, py - 22.7 * s, 3.2 * s, Math.PI, Math.PI * 2); ctx.fillStyle = t.hair; ctx.fill();
 
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(px - 8*s, py + 4*s, 16*s, 2.5*s);
-  ctx.fillStyle = t.stam > 65 ? '#34d399' : '#fbbf24'; ctx.fillRect(px - 8*s, py + 4*s, 16*s*(t.stam/100), 2.5*s);
+  // Stamina bar
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(px - 7.5 * s, py + 4 * s, 15 * s, 2.2 * s);
+  ctx.fillStyle = t.stam > 65 ? '#34d399' : '#fbbf24'; ctx.fillRect(px - 7.5 * s, py + 4 * s, 15 * s * (t.stam / 100), 2.2 * s);
 
-  ctx.font = `bold ${Math.max(8, Math.round(8.5*s))}px sans-serif`;
-  ctx.fillStyle = leg ? '#fde047' : 'rgba(255,255,255,0.92)';
-  ctx.fillText((leg ? '👑 ' : '') + (t.p.name || '').split(' ').pop(), px, py - 28*s);
+  // Name
+  ctx.font = `bold ${Math.max(8, Math.round(8.2 * s))}px sans-serif`;
+  ctx.fillStyle = leg ? '#fde047' : 'rgba(255,255,255,0.9)';
+  ctx.fillText((leg ? '👑 ' : '') + (t.p.name || '').split(' ').pop(), px + diveOff, py - 27.5 * s);
 }
 
-function draw3DGoal(ctx, side, w, h, m) {
-  const gx = side === -1 ? 0 : 100, bx = side === -1 ? -3.8 : 103.8, gh = 4.2;
-  const sh = (m.netShake > 0 && m.netSide === side) ? Math.sin(m.timeSec * 38) * m.netShake * 1.4 : 0;
-  const pTL = projectPt(gx,41,gh,w,h,m.cam), pTR = projectPt(gx,59,gh,w,h,m.cam), pBL = projectPt(gx,41,0,w,h,m.cam), pBR = projectPt(gx,59,0,w,h,m.cam);
-  const bTL = projectPt(bx+sh,41,gh*0.85,w,h,m.cam), bTR = projectPt(bx+sh,59,gh*0.85,w,h,m.cam), bBL = projectPt(bx+sh,41,0,w,h,m.cam), bBR = projectPt(bx+sh,59,0,w,h,m.cam);
-  drawQuad(ctx, [pTL,pTR,bTR,bTL], 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.35)');
-  drawQuad(ctx, [bTL,bTR,bBR,bBL], 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.35)');
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.moveTo(pBL.sx,pBL.sy); ctx.lineTo(pTL.sx,pTL.sy); ctx.lineTo(pTR.sx,pTR.sy); ctx.lineTo(pBR.sx,pBR.sy); ctx.stroke();
-}
-
-function drawPitch() {
+function drawPitch60() {
   const c = document.getElementById('match-canvas'); if (!c || !activeMatch) return;
   const m = activeMatch, ctx = c.getContext('2d'), w = c.width, h = c.height;
+  const panX = m.cam === 'tv25d' ? (m.camX / PITCH_W) : 0.5;
 
-  // 1) Instant blit of cached static 2.5D stadium & pitch!
-  ensureBgCache(w, h, m);
-  ctx.drawImage(bgCanvas, 0, 0);
+  // 1) Single-blit static stadium background
+  ensureStaticBg(w, h, m);
+  ctx.drawImage(staticBgCanvas, 0, 0);
 
-  // 2) Animated crowd (celebrates on goal!)
+  // 2) Animated crowd & 3D goals
   if (m.cam !== 'top2d') {
-    const amp = m.goalFlash > 0 ? 5.5 * m.goalFlash : 0.7;
+    const amp = m.goalFlash > 0 ? 5.5 * m.goalFlash : 0.6;
     for (let i = 0; i < m.crowd.length; i++) {
       const cd = m.crowd[i];
       ctx.fillStyle = (m.goalFlash > 0.3 && i % 4 === 0) ? '#fde047' : cd.col;
-      ctx.fillRect(cd.rx*w, h*0.08 + cd.ry*(h*0.14) - Math.abs(Math.sin(m.timeSec*8 + cd.off))*amp, 3, 3);
+      ctx.fillRect(cd.rx * w, h * 0.08 + cd.ry * (h * 0.14) - Math.abs(Math.sin(m.simTime * 7 + cd.off)) * amp, 3, 3);
     }
-    draw3DGoal(ctx, -1, w, h, m);
-    draw3DGoal(ctx, 1, w, h, m);
+    draw3DGoal60(ctx, -1, w, h, m, panX);
+    draw3DGoal60(ctx, 1, w, h, m, panX);
   }
 
-  // 3) Depth-sorted Players using smooth (rx, ry)
-  const ents = [...m.hT.map(t=>({t,cl:m.hc})), ...m.aT.map(t=>({t,cl:m.ac}))];
-  ents.sort((a,b) => m.cam === 'behind3d' ? b.t.rx - a.t.rx : a.t.ry - b.t.ry);
-  for (let i = 0; i < ents.length; i++) {
-    const {t, cl} = ents[i];
-    const p = projectPt(t.rx, t.ry, 0, w, h, m.cam);
+  // 3) In-place depth sort of pre-allocated 22-element pool
+  drawOrderPool.sort((a, b) => m.cam === 'behind3d' ? b.x - a.x : a.y - b.y);
+  for (let i = 0; i < 22; i++) {
+    const t = drawOrderPool[i];
+    const cl = t.team === 0 ? m.hc : m.ac;
+    const p = projectM(t.x, t.y, 0, w, h, m.cam, panX);
     if (m.cam === 'top2d') {
-      if (t.p?.isLegend) { ctx.beginPath(); ctx.arc(p.sx,p.sy,14,0,Math.PI*2); ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2.5; ctx.stroke(); }
-      ctx.beginPath(); ctx.arc(p.sx,p.sy,10,0,Math.PI*2); ctx.fillStyle=cl.c1; ctx.fill(); ctx.strokeStyle=cl.c2; ctx.lineWidth=2; ctx.stroke();
-      ctx.fillStyle='#fff'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t.num, p.sx, p.sy);
+      if (t.p?.isLegend) { ctx.beginPath(); ctx.arc(p.sx, p.sy, 13 * p.sc, 0, Math.PI * 2); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, 9.5 * p.sc, 0, Math.PI * 2); ctx.fillStyle = cl.c1; ctx.fill(); ctx.strokeStyle = cl.c2; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(8, Math.round(9 * p.sc))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.num, p.sx, p.sy);
     } else {
-      drawHumanoid(ctx, t, cl, p, m);
+      drawHumanoid60(ctx, t, cl, p, m);
     }
   }
 
   // 4) 3D Ball & Ground Shadow
-  const bg = projectPt(m.ball.rx, m.ball.ry, 0, w, h, m.cam);
-  const ba = projectPt(m.ball.rx, m.ball.ry, m.ball.z, w, h, m.cam);
-  ctx.beginPath(); ctx.ellipse(bg.sx, bg.sy+1, 5*bg.sc, 2.2*bg.sc, 0, 0, Math.PI*2);
-  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
-  ctx.beginPath(); ctx.arc(ba.sx, ba.sy, (4.5 + m.ball.z*0.4)*ba.sc, 0, Math.PI*2);
+  const b = m.ball;
+  const bg = projectM(b.x, b.y, 0, w, h, m.cam, panX);
+  const ba = projectM(b.x, b.y, b.z, w, h, m.cam, panX);
+  ctx.beginPath(); ctx.ellipse(bg.sx, bg.sy + 1, 5 * bg.sc, 2.2 * bg.sc, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ba.sx, ba.sy, (4.4 + b.z * 0.25) * ba.sc, 0, Math.PI * 2);
   ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
 }
 
@@ -2391,8 +2465,9 @@ window.execLiveSub = function() {
   const ts = activeMatch.uHome ? activeMatch.hT : activeMatch.aT;
   const outN = ts[oi].p.name;
   ts[oi].pid = ip.id; ts[oi].p = ip; ts[oi].stam = ip.stam; ts[oi].rat = 6.5;
+  ts[oi].maxSpeed = 6.2 + ((ip.stats ? ip.stats.pac : ip.ovr) / 99) * 2.5;
   activeMatch.subs--;
-  addLog(activeMatch.min, `🔄 교체: ${outN} OUT → ${ip.name} IN`, 'text-gold');
+  addLog(activeMatch.matchMin, `🔄 교체: ${outN} OUT → ${ip.name} IN`, 'text-gold');
   renderLiveRatings(); closeModal();
 };
 
@@ -2404,7 +2479,6 @@ function finishMatch() {
   } else addLog(90, `🏁 경기 종료! ${m.hc.name} ${m.hg} : ${m.ag} ${m.ac.name}`, 'text-emerald font-bold');
 
   if (!m.nm.friendly) {
-    // Credit apps, ratings, clean sheets for both teams
     m.hT.forEach(t => { t.p.apps++; t.p.mApps++; t.p.ratSum += t.rat; t.p.mRatSum += t.rat; if (m.ag === 0 && t.p.pos === 'GK') { t.p.cs++; t.p.mCs++; } });
     m.aT.forEach(t => { t.p.apps++; t.p.mApps++; t.p.ratSum += t.rat; t.p.mRatSum += t.rat; if (m.hg === 0 && t.p.pos === 'GK') { t.p.cs++; t.p.mCs++; } });
 
@@ -2416,10 +2490,369 @@ function finishMatch() {
     else if (uGoals < oGoals) G.confidence = clamp(G.confidence - 2, 0, 100);
     addNews(G, 'match', `⚽ 경기 결과: ${m.hc.name} ${m.hg} : ${m.ag} ${m.ac.name}`, `${m.nm.comp} 경기가 종료되었습니다.`);
   }
+  updateMatchDom(true);
   const ex = document.getElementById('m-exit-btn'); if (ex) ex.classList.remove('hidden');
   const pb = document.getElementById('m-play-btn'); if (pb) pb.classList.add('hidden');
   const ib = document.getElementById('m-inst-btn'); if (ib) ib.classList.add('hidden');
 }
+
+// ---------- TAB: COMPETITIONS (LEAGUES, FA CUPS, CHAMPIONS CUP) ----------
+function renderComps(el) {
+  const uc = G.clubs[G.userClubId];
+  let bodyHtml = '';
+
+  if (compView === '1' || compView === '2') {
+    const div = Number(compView);
+    const tbl = getSortedTable(compNat, div);
+    bodyHtml = `
+      <div class="panel">
+        <div class="flex justify-between items-center flex-wrap gap-2" style="margin-bottom:10px;">
+          <strong class="text-base">${NATIONS[compNat].flag} ${NATIONS[compNat]['d' + div]} 순위표 (20팀 · 38R)</strong>
+          <span class="text-xs text-muted">${div === 1 ? '🟢 상위 4팀 챔피언스컵 · 🔴 하위 3팀 강등' : '🟢 상위 3팀 1부 승격'}</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>구단</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득점</th><th>실점</th><th>득실</th><th style="text-align:right;">승점</th></tr>
+            </thead>
+            <tbody>
+              ${tbl.map((r, i) => {
+                const c = G.clubs[r.id];
+                const isUser = r.id === uc.id;
+                const zoneCls = div === 1 ? (i < 4 ? 'zone-ucl' : i >= 17 ? 'zone-rel' : '') : (i < 3 ? 'zone-ucl' : '');
+                return `
+                  <tr class="${isUser ? 'user-row' : ''} ${zoneCls}">
+                    <td>${i + 1}</td>
+                    <td><div class="flex items-center gap-2"><span class="club-crest" style="width:22px; height:22px; font-size:9px; background:${c.c1}; border:1px solid ${c.c2};">${c.short}</span><span>${c.name}</span></div></td>
+                    <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
+                    <td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td>
+                    <td style="text-align:right;" class="font-bold text-emerald">${r.pts}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else {
+    const cup = compView === 'ucl' ? G.ucl : G.faCups[compNat];
+    bodyHtml = `
+      <div class="panel">
+        <div class="flex justify-between items-center flex-wrap gap-2" style="margin-bottom:12px;">
+          <strong class="text-base">🏆 ${cup.name} 토너먼트</strong>
+          ${cup.winner ? `<span class="badge icon-badge" style="padding:4px 10px;">우승: ${G.clubs[cup.winner].name}</span>` : '<span class="text-xs text-muted">진행 중</span>'}
+        </div>
+        <div class="grid-2">
+          ${cup.rounds.map((rd, rIdx) => `
+            <div class="card">
+              <strong class="text-xs text-gold" style="display:block; margin-bottom:8px;">${cup.names[rIdx] || `라운드 ${rIdx + 1}`}</strong>
+              <div class="flex flex-col gap-2 text-xs">
+                ${rd.map(m => {
+                  const hc = G.clubs[m.h], ac = G.clubs[m.a];
+                  const hl = m.h === uc.id || m.a === uc.id;
+                  return `
+                    <div class="flex justify-between items-center" style="padding:6px 8px; border-radius:8px; background:${hl ? 'rgba(16,185,129,0.16)' : 'var(--bg)'}; border:1px solid ${hl ? 'var(--emerald)' : 'var(--border)'};">
+                      <span class="truncate" style="flex:1; ${m.w === m.h ? 'color:var(--emerald); font-weight:800;' : ''}">${hc.name}</span>
+                      <strong style="padding:0 10px;">${m.played ? `${m.hg} : ${m.ag}` : 'VS'}</strong>
+                      <span class="truncate" style="flex:1; text-align:right; ${m.w === m.a ? 'color:var(--emerald); font-weight:800;' : ''}">${ac.name}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="flex flex-col gap-3">
+      <div class="panel flex justify-between items-center flex-wrap gap-2" style="padding:10px 14px;">
+        <div class="flex gap-1 flex-wrap">
+          ${Object.keys(NATIONS).map(n => `<button onclick="compNat='${n}'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compNat === n ? 'btn-emerald' : 'btn-dark'}">${NATIONS[n].flag} ${NATIONS[n].name}</button>`).join('')}
+        </div>
+        <div class="flex gap-1 flex-wrap">
+          <button onclick="compView='1'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView === '1' ? 'btn-gold' : 'btn-dark'}">1부 리그</button>
+          <button onclick="compView='2'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView === '2' ? 'btn-gold' : 'btn-dark'}">2부 리그</button>
+          <button onclick="compView='fa'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView === 'fa' ? 'btn-gold' : 'btn-dark'}">국내 FA컵</button>
+          <button onclick="compView='ucl'; renderComps(document.getElementById('main-view'))" class="btn btn-sm ${compView === 'ucl' ? 'btn-gold' : 'btn-dark'}">🌍 챔피언스컵</button>
+        </div>
+      </div>
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+// ---------- TAB: RECORDS, LEADERBOARDS & AWARDS ----------
+function renderRecords(el) {
+  const uc = G.clubs[G.userClubId];
+  const leagueClubs = Object.values(G.clubs).filter(c => c.nat === recNat && c.div === recDiv);
+  const allP = leagueClubs.flatMap(c => c.squad.map(p => ({ p, club: c, avg: p.apps ? p.ratSum / p.apps : 0 })));
+  let contentHtml = '';
+
+  if (recSub === 'awards') {
+    contentHtml = `
+      <div class="grid-2">
+        <div class="panel">
+          <strong class="text-sm text-gold" style="display:block; margin-bottom:10px;">🏆 월간 시상식 기록 (POTM / MOTM / 영플레이어)</strong>
+          <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
+            ${G.awards.monthly.map(a => `
+              <div class="card">
+                <div class="flex justify-between text-xs font-bold" style="margin-bottom:6px;">
+                  <span class="text-gold">${a.month} (S${a.season})</span>
+                  <span class="text-muted">${a.league}</span>
+                </div>
+                <div class="text-xs flex flex-col gap-1">
+                  <div>🏆 <strong>이달의 선수:</strong> ${a.potm ? `${a.potm.name} (${a.potm.club}) · ${a.potm.stats}` : '-'}</div>
+                  <div>👔 <strong>이달의 감독:</strong> ${a.motm ? `${a.motm.name} (${a.motm.club}) · ${a.motm.stats}` : '-'}</div>
+                  <div>🌟 <strong>영플레이어:</strong> ${a.ypotm ? `${a.ypotm.name} (${a.ypotm.club}) · ${a.ypotm.stats}` : '-'}</div>
+                </div>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">아직 발표된 월간 시상이 없습니다. 리그 개막 후 매월 말 자동 발표됩니다.</div>'}
+          </div>
+        </div>
+        <div class="panel">
+          <strong class="text-sm text-emerald" style="display:block; margin-bottom:10px;">👑 시즌 결산 명예의 전당</strong>
+          <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
+            ${G.awards.seasons.map(s => `
+              <div class="card legend-card text-xs flex flex-col gap-1">
+                <div class="font-black text-gold">${s.year}/${s.year + 1} 시즌 (${s.league})</div>
+                <div>👑 발롱도르: <strong>${s.ballonDor}</strong></div>
+                <div>🏆 올해의 선수: <strong>${s.poty}</strong></div>
+                <div>👔 올해의 감독: <strong>${s.moty}</strong></div>
+                <div>⚽ 득점왕 / 🎯 도움왕: <strong>${s.topScorer} / ${s.topAssist}</strong></div>
+                <div>🧤 골든 글러브: <strong>${s.goldenGlove}</strong></div>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">시즌 종료 시 발롱도르 및 리그 시상 내역이 기록됩니다.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    let rows = [...allP];
+    let colTitle = '득점';
+    if (recSub === 'goals') {
+      rows.sort((a, b) => b.p.goals - a.p.goals || b.p.assists - a.p.assists || b.p.ovr - a.p.ovr);
+      colTitle = '득점';
+    } else if (recSub === 'assists') {
+      rows.sort((a, b) => b.p.assists - a.p.assists || b.p.goals - a.p.goals || b.p.ovr - a.p.ovr);
+      colTitle = '도움';
+    } else if (recSub === 'rating') {
+      rows = rows.filter(x => x.p.apps > 0).sort((a, b) => b.avg - a.avg || b.p.goals - a.p.goals);
+      colTitle = '평균 평점';
+    } else if (recSub === 'cs') {
+      rows = rows.filter(x => x.p.pos === 'GK').sort((a, b) => b.p.cs - a.p.cs || b.avg - a.avg);
+      colTitle = '클린시트';
+    }
+    const top20 = rows.slice(0, 20);
+    contentHtml = `
+      <div class="panel">
+        <strong class="text-base" style="display:block; margin-bottom:10px;">${NATIONS[recNat].flag} ${NATIONS[recNat]['d' + recDiv]} ${colTitle} TOP 20</strong>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>선수</th><th>포지션</th><th>소속</th><th>출전</th><th>득점</th><th>도움</th><th>평점</th><th style="text-align:right;">${colTitle}</th></tr>
+            </thead>
+            <tbody>
+              ${top20.map(({ p, club, avg }, i) => {
+                const val = recSub === 'goals' ? `${p.goals}골` : recSub === 'assists' ? `${p.assists}도움` : recSub === 'rating' ? avg.toFixed(2) : `${p.cs}회`;
+                return `
+                  <tr class="${club.id === uc.id ? 'user-row' : ''}">
+                    <td>${i + 1}</td>
+                    <td onclick="openPlayerModal('${p.id}')" style="cursor:pointer;">${p.isLegend ? '<span class="badge icon-badge">👑</span> ' : ''}<strong class="${p.isLegend ? 'text-gold' : ''}">${p.name}</strong></td>
+                    <td><span class="badge pos-${p.pos}">${p.pos}</span></td>
+                    <td class="text-muted">${club.name}</td>
+                    <td>${p.apps}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.apps ? avg.toFixed(2) : '-'}</td>
+                    <td style="text-align:right;" class="font-bold text-gold">${val}</td>
+                  </tr>
+                `;
+              }).join('') || '<tr><td colspan="9" class="text-muted" style="text-align:center; padding:18px;">아직 집계된 경기 기록이 없습니다.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="flex flex-col gap-3">
+      <div class="panel flex justify-between items-center flex-wrap gap-2" style="padding:10px 14px;">
+        <div class="flex gap-1 flex-wrap">
+          ${Object.keys(NATIONS).map(n => `<button onclick="recNat='${n}'; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recNat === n ? 'btn-emerald' : 'btn-dark'}">${NATIONS[n].flag} ${NATIONS[n].name}</button>`).join('')}
+          <button onclick="recDiv=1; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recDiv === 1 ? 'btn-sky' : 'btn-dark'}">1부</button>
+          <button onclick="recDiv=2; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recDiv === 2 ? 'btn-sky' : 'btn-dark'}">2부</button>
+        </div>
+        <div class="flex gap-1 flex-wrap">
+          ${[['goals','⚽ 득점왕'],['assists','🎯 도움왕'],['rating','⭐ 평점왕'],['cs','🧤 클린시트'],['awards','🏆 월간·시즌 수상']].map(([k, lbl]) =>
+            `<button onclick="recSub='${k}'; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recSub === k ? 'btn-gold' : 'btn-dark'}">${lbl}</button>`
+          ).join('')}
+        </div>
+      </div>
+      ${contentHtml}
+    </div>
+  `;
+}
+
+// ---------- TAB: CLUB FINANCE, TRAINING, YOUTH & SAVE/LOAD ----------
+function renderClub(el) {
+  const uc = G.clubs[G.userClubId];
+  const curWage = uc.squad.reduce((s, p) => s + p.wage, 0);
+  const totalPool = Math.max(100, Math.round(uc.budget + uc.wageBudget * 20));
+  const trRatio = clamp(Math.round((uc.budget / totalPool) * 100), 10, 90);
+
+  let slotsHtml = '';
+  [0, 1, 2, 3].forEach(s => {
+    let info = '비어 있음';
+    const raw = SafeStore.get(SAVE_PREFIX + s + '_m');
+    if (raw) {
+      try { const m = JSON.parse(raw); info = `${m.club} · S${m.season} (${m.date})`; } catch {}
+    }
+    slotsHtml += `
+      <div class="card flex justify-between items-center flex-wrap gap-2">
+        <div>
+          <strong class="text-xs">${s === 0 ? '🔄 자동 저장 슬롯' : `💾 수동 슬롯 ${s}`}</strong>
+          <div class="text-xs text-muted">${info}</div>
+        </div>
+        <div class="flex gap-1">
+          <button onclick="saveSlot(${s}); renderClub(document.getElementById('main-view'))" class="btn btn-emerald btn-sm">저장</button>
+          ${raw ? `<button onclick="loadSlot(${s})" class="btn btn-dark btn-sm">불러오기</button>` : ''}
+        </div>
+      </div>
+    `;
+  });
+
+  el.innerHTML = `
+    <div class="grid-2">
+      <div class="flex flex-col gap-3">
+        <div class="panel">
+          <strong class="text-base" style="display:block; margin-bottom:10px;">💰 구단 재정 & 예산 비율 조정</strong>
+          <div class="grid-3 text-xs" style="margin-bottom:12px;">
+            <div class="card"><div class="text-muted">구단 잔고</div><strong class="text-sm text-gold">${fmtEok(uc.balance)}</strong></div>
+            <div class="card"><div class="text-muted">이적 예산</div><strong class="text-sm text-emerald">${fmtEok(uc.budget)}</strong></div>
+            <div class="card"><div class="text-muted">주급 (사용/예산)</div><strong class="text-sm text-sky">${curWage.toFixed(1)} / ${uc.wageBudget}억</strong></div>
+          </div>
+          <label class="text-xs text-muted">이적 예산 ↔ 주급 예산 배분 (${trRatio}% 이적 / ${100 - trRatio}% 주급)</label>
+          <input type="range" min="10" max="90" value="${trRatio}" onchange="adjustBudget(this.value)" class="w-full" style="margin-top:6px;" />
+        </div>
+
+        <div class="panel">
+          <strong class="text-base" style="display:block; margin-bottom:10px;">🏋️ 주간 훈련 스케줄</strong>
+          <div class="flex gap-2 flex-wrap">
+            ${['균형','공격','수비','피지컬','전술'].map(t =>
+              `<button onclick="G.training='${t}'; renderClub(document.getElementById('main-view')); showToast('훈련 스케줄: ${t}');" class="btn btn-sm ${G.training === t ? 'btn-emerald' : 'btn-dark'}">${t}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="panel">
+          <strong class="text-base" style="display:block; margin-bottom:10px;">🌱 유스 아카데미 (${uc.youth.length}명)</strong>
+          <div class="flex flex-col gap-2">
+            ${uc.youth.map(y => `
+              <div class="card flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                  <span class="badge pos-${y.pos}">${y.pos}</span>
+                  <div>
+                    <strong class="text-xs">${y.name} (${y.age}세)</strong>
+                    <div class="text-xs text-muted">OVR ${y.ovr} / POT <strong class="text-emerald">${y.pot}</strong></div>
+                  </div>
+                </div>
+                <button onclick="promoteYouth('${y.id}')" class="btn btn-sky btn-sm">1군 승격</button>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">승격 가능한 유스 선수가 없습니다. (매 시즌 종료 시 신규 합류)</div>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel flex flex-col gap-3">
+        <strong class="text-base">💾 세이브 / 로드 & JSON 백업</strong>
+        <div class="flex flex-col gap-2">${slotsHtml}</div>
+        <div class="card flex justify-between items-center flex-wrap gap-2" style="margin-top:4px; border-color:var(--gold);">
+          <div>
+            <strong class="text-xs text-gold">📦 기기 이동용 JSON 파일 백업 / 복원</strong>
+            <div class="text-xs text-muted">PC ↔ 폰·아이패드 간 세이브를 안전하게 옮길 수 있습니다.</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportJSON()" class="btn btn-gold btn-sm">JSON 내보내기</button>
+            <label class="btn btn-dark btn-sm" style="cursor:pointer;">
+              JSON 불러오기 <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.adjustBudget = function(pct) {
+  const uc = G.clubs[G.userClubId];
+  const totalPool = Math.max(100, uc.budget + uc.wageBudget * 20);
+  const ratio = clamp(Number(pct), 10, 90) / 100;
+  uc.budget = Math.round(totalPool * ratio);
+  uc.wageBudget = Math.max(5, Math.round((totalPool * (1 - ratio)) / 20));
+  updateHeader();
+  renderClub(document.getElementById('main-view'));
+};
+
+window.promoteYouth = function(pid) {
+  const uc = G.clubs[G.userClubId];
+  const idx = uc.youth.findIndex(y => y.id === pid);
+  if (idx === -1) return;
+  const p = uc.youth.splice(idx, 1)[0];
+  uc.squad.push(p);
+  addNews(G, 'club', `🌱 유스 콜업: ${p.name}(${p.age}세) 1군 승격`, `유스 아카데미 출신 ${p.name} 선수가 1군 스쿼드에 합류했습니다.`);
+  showToast(`${p.name} 1군 승격 완료!`);
+  renderClub(document.getElementById('main-view'));
+};
+
+function exportJSON() {
+  if (!G) return;
+  try {
+    const uc = G.clubs[G.userClubId];
+    const blob = new Blob([JSON.stringify(G)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `FM_Touch_26_${uc.short}_S${G.season}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('JSON 백업 파일 다운로드 완료!');
+  } catch {
+    showToast('JSON 내보내기에 실패했습니다.');
+  }
+}
+window.exportJSON = exportJSON;
+
+function importJSON(e) {
+  const file = e && e.target && e.target.files ? e.target.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      if (!parsed || !parsed.clubs || !parsed.userClubId || !parsed.clubs[parsed.userClubId]) {
+        showToast('올바른 FM Touch 26 세이브 JSON 파일이 아닙니다.');
+        return;
+      }
+      G = parsed;
+      const uc = G.clubs[G.userClubId];
+      compNat = uc.nat; compView = String(uc.div);
+      recNat = uc.nat; recDiv = uc.div;
+      saveSlot(0, true);
+      enterGame();
+      showToast(`📦 ${uc.name} (S${G.season}) JSON 세이브 복원 완료!`);
+    } catch {
+      showToast('JSON 파일을 읽는 중 오류가 발생했습니다.');
+    } finally {
+      if (e.target) e.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+window.importJSON = importJSON;
 
 // ---------- SEASON END AWARDS CEREMONY & ROLLOVER ----------
 function openSeasonEnd() {
