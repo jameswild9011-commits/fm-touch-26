@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="FM Touch 26" />
   <meta name="theme-color" content="#090d16" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Ccircle cx='32' cy='38' r='17' fill='%2310b981'/%3E%3Cpath d='M16 22l6-10 10 8 10-8 6 10z' fill='%23fbbf24'/%3E%3C/svg%3E" />
-  <title>FM Touch 26: European Legends (2.5D Edition)</title>
+  <title>FM Touch 26: European Legends Edition</title>
   <style>
     :root {
       --bg: #090d16;
@@ -24,6 +24,7 @@
       --gold-d: #d97706;
       --rose: #f43f5e;
       --sky: #38bdf8;
+      --violet: #a78bfa;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -33,7 +34,7 @@
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     button, input, select { font-family: inherit; }
     button { cursor: pointer; border: none; background: none; color: inherit; }
@@ -58,6 +59,7 @@
     .text-gold { color: var(--gold); }
     .text-rose { color: var(--rose); }
     .text-sky { color: var(--sky); }
+    .text-violet { color: var(--violet); }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Panels & Cards */
@@ -84,7 +86,7 @@
       padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 13px;
       transition: transform 0.12s, filter 0.12s, background 0.12s;
     }
-    .btn:active { transform: scale(0.98); }
+    .btn:active { transform: scale(0.97); }
     .btn-emerald {
       background: linear-gradient(135deg, #10b981, #059669);
       color: #fff; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
@@ -95,6 +97,10 @@
       color: #111827; box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35);
     }
     .btn-gold:hover { filter: brightness(1.08); }
+    .btn-sky {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #fff; box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
     .btn-dark {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
     }
@@ -122,6 +128,11 @@
       background: linear-gradient(135deg, #fde047, #f59e0b); color: #1c1917;
       box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
     }
+    .cat-award { background: rgba(251,191,36,0.22); color: #fde047; border: 1px solid rgba(251,191,36,0.5); }
+    .cat-match { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+    .cat-transfer { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
+    .cat-club { background: rgba(167,139,250,0.2); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.45); }
+
     .club-crest {
       width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
@@ -134,7 +145,7 @@
       background: radial-gradient(circle at top, #13203b 0%, #090d16 65%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
-    .start-wrap { width: 100%; max-width: 1120px; }
+    .start-wrap { width: 100%; max-width: 1140px; }
     .start-grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
     .club-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
     .club-tile {
@@ -156,20 +167,34 @@
       border-bottom: 1px solid var(--border);
       padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .news-ticker {
+      background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(17,24,39,0.98) 40%, rgba(251,191,36,0.12));
+      border-bottom: 1px solid var(--border);
+      padding: 6px 16px; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; font-size: 12px;
+    }
+    .news-ticker:hover { background: rgba(30,41,59,0.95); }
     .nav-bar {
       background: var(--panel); border-bottom: 1px solid var(--border);
       padding: 6px 12px; display: flex; gap: 6px; overflow-x: auto;
     }
     .nav-tab {
+      position: relative;
       padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
       color: var(--muted); white-space: nowrap; transition: 0.12s;
     }
     .nav-tab:hover { background: rgba(255,255,255,0.05); color: #fff; }
     .nav-tab.active { background: rgba(16,185,129,0.2); color: #fff; border: 1px solid rgba(16,185,129,0.5); }
+    .unread-dot {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+      background: var(--rose); color: #fff; font-size: 10px; font-weight: 900; margin-left: 4px;
+    }
     #main-view { flex: 1; padding: 16px; max-width: 1280px; width: 100%; margin: 0 auto; }
 
     /* Grids & Tables */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
     .col-7 { grid-column: span 7; } .col-5 { grid-column: span 5; }
     .col-8 { grid-column: span 8; } .col-4 { grid-column: span 4; }
@@ -220,7 +245,7 @@
     }
     #modal-box {
       background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 20px;
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 20px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.7);
     }
     #toast-box {
@@ -239,7 +264,7 @@
     }
 
     @media (max-width: 900px) {
-      .start-grid, .grid-2, .grid-12 { grid-template-columns: 1fr; }
+      .start-grid, .grid-2, .grid-3, .grid-12 { grid-template-columns: 1fr; }
       .col-7, .col-5, .col-8, .col-4 { grid-column: span 1; }
     }
   </style>
@@ -254,26 +279,25 @@
   <div id="start-screen">
     <div class="start-wrap">
       <div style="text-align:center; margin-bottom:20px;">
-        <div class="badge icon-badge" style="padding:4px 12px; font-size:11px; margin-bottom:8px;">👑 European Legends · 2.5D Broadcast · 160 Clubs</div>
+        <div class="badge icon-badge" style="padding:4px 12px; font-size:11px; margin-bottom:8px;">👑 60fps 2.5D Broadcast · 160 Clubs · Monthly & Season Awards</div>
         <h1 style="margin:0; font-size:32px; font-weight:900; letter-spacing:-0.5px;">
           FM TOUCH <span class="text-emerald">26</span> <span class="text-gold">LEGENDS</span>
         </h1>
-        <p class="text-xs text-muted" style="margin:6px 0 0;">유럽 4대 리그 1·2부 160개 구단(전원 20세) & 53명 월드 레전드(전원 16세) · 2.5D TV 중계 엔진</p>
+        <p class="text-xs text-muted" style="margin:6px 0 0;">유럽 4대 리그 1·2부 160개 구단(전원 20세) & 56명 월드 레전드(전원 16세) · 부드러운 60fps 2.5D 중계</p>
       </div>
 
       <div class="start-grid">
-        <!-- Left: Manager & Selected Club & Legend Mode -->
         <div class="panel flex flex-col justify-between gap-3">
           <div class="flex flex-col gap-3">
             <div>
               <label class="text-xs font-bold text-muted" style="display:block; margin-bottom:6px;">감독 이름</label>
-              <input id="inp-mgr" class="inp w-full font-bold" value="김성수" />
+              <input id="inp-mgr" class="inp w-full font-bold" value="박성수 감독" />
             </div>
 
             <div id="start-preview" class="card"></div>
 
             <div class="card legend-card">
-              <div class="text-xs font-bold text-gold" style="margin-bottom:8px;">👑 레전드(53명 · 전원 16세) 배치 방식</div>
+              <div class="text-xs font-bold text-gold" style="margin-bottom:8px;">👑 레전드(56명 · 전원 16세) 배치 방식</div>
               <div class="flex flex-col gap-2">
                 <button id="btn-leg-fa" class="btn btn-dark active w-full" style="justify-content:flex-start; text-align:left;">
                   <div>
@@ -306,7 +330,6 @@
           </div>
         </div>
 
-        <!-- Right: 4 Nations x 2 Divisions x 20 Clubs -->
         <div class="panel flex flex-col gap-3">
           <div class="flex flex-wrap gap-2" id="start-nat-tabs">
             <button data-nat="ENG" class="btn btn-dark active" style="flex:1;">🏴󠁧󠁢󠁥󠁮󠁧󠁿 잉글랜드</button>
@@ -341,6 +364,7 @@
           <div class="text-xs text-muted flex gap-3 flex-wrap">
             <span id="hdr-budget" class="text-emerald font-bold">이적 예산: 2,000억</span>
             <span id="hdr-wage">주급 예산: 90억/주</span>
+            <span id="hdr-conf" class="text-sky">신뢰도: 80%</span>
           </div>
         </div>
       </div>
@@ -357,13 +381,20 @@
       </div>
     </header>
 
+    <!-- Breaking News Ticker -->
+    <div id="news-ticker" class="news-ticker" onclick="switchTab('home')">
+      <span class="badge cat-award">속보</span>
+      <span id="ticker-text" class="truncate font-bold">유럽 4대 리그 새 시즌 개막을 앞두고 각 구단이 프리시즌 훈련에 돌입했습니다.</span>
+    </div>
+
     <nav class="nav-bar" id="main-nav">
-      <button data-tab="home" class="nav-tab active">🏠 홈</button>
-      <button data-tab="squad" class="nav-tab">📋 스쿼드 & 전술</button>
+      <button data-tab="home" class="nav-tab active">📰 뉴스 & 홈 <span id="nav-unread" class="unread-dot hidden">0</span></button>
+      <button data-tab="squad" class="nav-tab">📋 전술 & 선발</button>
       <button data-tab="match" class="nav-tab">⚽ 매치데이</button>
       <button data-tab="transfers" class="nav-tab">💼 이적 & 레전드</button>
       <button data-tab="comps" class="nav-tab">🏆 리그 & 컵</button>
-      <button data-tab="club" class="nav-tab">💰 재정 & 구단</button>
+      <button data-tab="records" class="nav-tab">📊 기록 & 수상</button>
+      <button data-tab="club" class="nav-tab">💰 구단 & 세이브</button>
     </nav>
 
     <main id="main-view"></main>
@@ -371,10 +402,9 @@
 
 <script>
 /* ==========================================================================
-   FM TOUCH 26: EUROPEAN LEGENDS (2.5D EDITION) — PURE VANILLA ENGINE
+   FM TOUCH 26: EUROPEAN LEGENDS EDITION — 60FPS 2.5D ENGINE & AWARDS SYSTEM
    ========================================================================== */
 
-// Global error guard (never crashes UI)
 window.onerror = function(msg, src, line) {
   const el = document.getElementById('global-err');
   if (el) {
@@ -385,7 +415,6 @@ window.onerror = function(msg, src, line) {
   return false;
 };
 
-// Safe Storage Wrapper (fallback to in-memory if iframe/sandbox blocks localStorage)
 const SafeStore = (() => {
   const mem = {};
   return {
@@ -401,9 +430,9 @@ const SafeStore = (() => {
   };
 })();
 
-const SAVE_PREFIX = 'fmt26_v4_';
+const SAVE_PREFIX = 'fmt26_v5_';
 
-// 1. COMPACT 160-CLUB DATABASE (4 NATIONS x 2 DIVISIONS x 20 CLUBS)
+// 1. 160-CLUB EUROPEAN DATABASE
 const NATIONS = {
   ENG: { name: '잉글랜드', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', d1: 'EPL', d2: '챔피언십', cup: '잉글랜드 FA컵' },
   ESP: { name: '스페인', flag: '🇪🇸', d1: '라리가', d2: '라리가2', cup: '코파 델 레이' },
@@ -437,6 +466,8 @@ const KIT_PALETTE = [
   ['#f97316','#111827'], ['#7c3aed','#ffffff'], ['#0284c7','#ffffff'], ['#be123c','#ffffff']
 ];
 
+const MGR_SURNAMES = ['과르디올라','안첼로티','아르테타','슬롯','시메오네','인자기','콘테','엔리케','에메리','알론소','모타','데 제르비','투헬','클롭','무리뉴','포체티노','가스페리니','플릭','콤파니','폰세카'];
+
 function getClubMeta(nat, div, idx) {
   const id = `${nat.toLowerCase()}${div}_${idx+1}`;
   const name = CLUB_NAMES[nat][div][idx];
@@ -452,10 +483,12 @@ function getClubMeta(nat, div, idx) {
   const rep = div === 1 ? Math.max(72, 92 - Math.floor(idx * 1.0)) : Math.max(62, 74 - Math.floor(idx * 0.6));
   const budget = id === 'eng1_1' ? 2000 : (div === 1 ? Math.max(300, 1800 - idx * 80) : Math.max(100, 320 - idx * 10));
   const wageBudget = id === 'eng1_1' ? 90 : (div === 1 ? Math.max(25, 85 - idx * 3) : Math.max(10, 24 - Math.floor(idx * 0.6)));
-  return { id, name, short, nat, div, c1: kit[0], c2: kit[1], rep, budget, wageBudget, rec: id === 'eng1_1' };
+  const balance = id === 'eng1_1' ? 4800 : budget * 2;
+  const stadium = id === 'eng1_1' ? 74000 : (div === 1 ? Math.max(24000, 68000 - idx * 2000) : Math.max(12000, 32000 - idx * 800));
+  return { id, name, short, nat, div, c1: kit[0], c2: kit[1], rep, budget, wageBudget, balance, stadium, rec: id === 'eng1_1' };
 }
 
-// 2. 53 WORLD LEGENDS [name, pos, ovr, nation, formerClubId] — ALL START AT AGE 16
+// 2. 56 WORLD LEGENDS [name, pos, ovr, nation, formerClubId] — ALL START AT AGE 16
 const LEGENDS_DB = [
   ['리오넬 메시','FW',99,'아르헨티나','esp1_2'],
   ['크리스티아누 호날두','FW',98,'포르투갈','eng1_1'],
@@ -476,6 +509,9 @@ const LEGENDS_DB = [
   ['박지성','MF',91,'대한민국','eng1_1'],
   ['손흥민','FW',92,'대한민국','eng1_6'],
   ['차범근','FW',92,'대한민국','ita1_1'],
+  ['킬리안 음바페','FW',95,'프랑스','esp1_1'],
+  ['엘링 홀란드','FW',95,'노르웨이','eng1_2'],
+  ['주드 벨링엄','MF',93,'잉글랜드','esp1_1'],
   ['로베르토 카를로스','DF',94,'브라질','esp1_1'],
   ['카카','MF',94,'브라질','ita1_3'],
   ['안드레아 피를로','MF',94,'이탈리아','ita1_3'],
@@ -517,15 +553,15 @@ const FORMATIONS = {
   '4-2-3-1': [{pos:'GK',x:8,y:50},{pos:'DF',x:23,y:14},{pos:'DF',x:21,y:38},{pos:'DF',x:21,y:62},{pos:'DF',x:23,y:86},{pos:'MF',x:40,y:36},{pos:'MF',x:40,y:64},{pos:'MF',x:64,y:15},{pos:'MF',x:64,y:50},{pos:'MF',x:64,y:85},{pos:'FW',x:84,y:50}],
   '4-4-2': [{pos:'GK',x:8,y:50},{pos:'DF',x:23,y:14},{pos:'DF',x:21,y:38},{pos:'DF',x:21,y:62},{pos:'DF',x:23,y:86},{pos:'MF',x:50,y:14},{pos:'MF',x:46,y:38},{pos:'MF',x:46,y:62},{pos:'MF',x:50,y:86},{pos:'FW',x:80,y:36},{pos:'FW',x:80,y:64}],
   '3-5-2': [{pos:'GK',x:8,y:50},{pos:'DF',x:22,y:24},{pos:'DF',x:20,y:50},{pos:'DF',x:22,y:76},{pos:'MF',x:46,y:12},{pos:'MF',x:44,y:36},{pos:'MF',x:56,y:50},{pos:'MF',x:44,y:64},{pos:'MF',x:46,y:88},{pos:'FW',x:80,y:36},{pos:'FW',x:80,y:64}],
-  '5-3-2': [{pos:'GK',x:8,y:50},{pos:'DF',x:26,y:12},{pos:'DF',x:21,y:30},{pos:'DF',x:19,y:50},{pos:'DF',x:21,y:70},{pos:'DF',x:26,y:88},{pos:'MF',x:48,y:28},{pos:'MF',x:45,y:50},{pos:'MF',x:48,y:72},{pos:'FW',x:80,y:36},{pos:'FW',x:80,y:64}],
-  '4-1-2-1-2': [{pos:'GK',x:8,y:50},{pos:'DF',x:23,y:14},{pos:'DF',x:21,y:38},{pos:'DF',x:21,y:62},{pos:'DF',x:23,y:86},{pos:'MF',x:38,y:50},{pos:'MF',x:52,y:28},{pos:'MF',x:52,y:72},{pos:'MF',x:66,y:50},{pos:'FW',x:82,y:36},{pos:'FW',x:82,y:64}]
+  '4-1-4-1': [{pos:'GK',x:8,y:50},{pos:'DF',x:23,y:14},{pos:'DF',x:21,y:38},{pos:'DF',x:21,y:62},{pos:'DF',x:23,y:86},{pos:'MF',x:37,y:50},{pos:'MF',x:58,y:14},{pos:'MF',x:56,y:38},{pos:'MF',x:56,y:62},{pos:'MF',x:58,y:86},{pos:'FW',x:84,y:50}],
+  '5-3-2': [{pos:'GK',x:8,y:50},{pos:'DF',x:26,y:12},{pos:'DF',x:21,y:30},{pos:'DF',x:19,y:50},{pos:'DF',x:21,y:70},{pos:'DF',x:26,y:88},{pos:'MF',x:48,y:28},{pos:'MF',x:45,y:50},{pos:'MF',x:48,y:72},{pos:'FW',x:80,y:36},{pos:'FW',x:80,y:64}]
 };
 
 const NAME_POOLS = {
-  ENG: { f:['해리','주드','필','부카요','콜','데클란','마커스','메이슨','코비','트렌트','리스','잭','벤'], l:['스미스','워커','스톤스','라이스','포든','팔머','래시포드','쇼','화이트','고든','보웬','브라운'] },
-  ESP: { f:['라민','페드리','가비','로드리','다니','파우','니코','알바로','페란','미켈','카를로스','하비'], l:['가르시아','로페스','페레스','산체스','토레스','올모','루이스','모라타','메리노','나바로','고메스'] },
-  ITA: { f:['니콜로','알레산드로','페데리코','잔루이지','산드로','다비데','마테오','로렌초','자코모','루카'], l:['바렐라','바스토니','키에사','돈나룸마','토날리','프라테시','디마르코','펠레그리니','로시','콘티'] },
-  FRA: { f:['킬리안','앙투안','오렐리앙','에두아르도','윌리엄','이브라히마','테오','우스만','마이크','줄스'], l:['음바페','그리즈만','추아메니','카마빙가','살리바','코나테','에르난데스','뎀벨레','메냥','쿤데'] }
+  ENG: { f:['해리','주드','필','부카요','콜','데클란','마커스','메이슨','코비','트렌트','리스','잭','벤','올리'], l:['스미스','워커','스톤스','라이스','포든','팔머','래시포드','쇼','화이트','고든','보웬','브라운','왓킨스'] },
+  ESP: { f:['라민','페드리','가비','로드리','다니','파우','니코','알바로','페란','미켈','카를로스','하비','알렉스'], l:['가르시아','로페스','페레스','산체스','토레스','올모','루이스','모라타','메리노','나바로','고메스','바에나'] },
+  ITA: { f:['니콜로','알레산드로','페데리코','잔루이지','산드로','다비데','마테오','로렌초','자코모','루카','마르코'], l:['바렐라','바스토니','키에사','돈나룸마','토날리','프라테시','디마르코','펠레그리니','로시','콘티','스칼비니'] },
+  FRA: { f:['앙투안','오렐리앙','에두아르도','윌리엄','이브라히마','테오','우스만','마이크','줄스','브래들리','워렌'], l:['그리즈만','추아메니','카마빙가','살리바','코나테','에르난데스','뎀벨레','메냥','쿤데','바르콜라','자이르'] }
 };
 
 const LEAGUE_DAYS = [38,45,52,59,66,73,80,87,94,101,108,115,122,129,136,143,150,157,164,171,178,185,192,199,206,213,220,227,234,241,248,255,262,269,276,283,297,318];
@@ -534,34 +570,35 @@ const UCL_DAYS = [146, 209, 265, 326];
 const SEASON_END_DAY = 334;
 const KOR_DAYS = ['일','월','화','수','목','금','토'];
 
-// 3. STATE
+// 3. GLOBAL STATE
 let G = null;
 let sNat = 'ENG', sDiv = 1, sClubId = 'eng1_1', sLegMode = 'fa';
 let currentTab = 'home';
+let newsFilter = 'ALL';
 let swapKey = null;
-let trSubTab = 'legends';
-let trSearch = '', trPos = 'ALL', trNat = 'ALL';
+let trSubTab = 'legends', trSearch = '', trPos = 'ALL';
 let compNat = 'ENG', compView = '1';
+let recNat = 'ENG', recDiv = 1, recSub = 'goals';
 let autoTimer = null, paceMs = 360;
-let activeMatch = null, matchRaf = null;
+let activeMatch = null, matchRaf = null, bgCanvas = null, bgMeta = '';
 let _idSeq = 1;
 
-// Helpers
 const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const uid = () => 'p' + (_idSeq++);
 const fmtEok = v => `${v < 0 ? '-' : ''}${Math.round(Math.abs(v)).toLocaleString()}억`;
 const fmtWage = v => `${Number(v.toFixed(2))}억/주`;
+function getCalDate(y, day) { const d = new Date(y, 6, 1); d.setDate(d.getDate() + day); return d; }
 function fmtDate(y, day) {
-  const d = new Date(y, 6, 1); d.setDate(d.getDate() + day);
+  const d = getCalDate(y, day);
   return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${KOR_DAYS[d.getDay()]})`;
 }
 function showToast(msg) {
   const el = document.createElement('div');
   el.className = 'toast'; el.textContent = msg;
   document.getElementById('toast-box').appendChild(el);
-  setTimeout(() => el.remove(), 2500);
+  setTimeout(() => el.remove(), 2600);
 }
 function openModal(html) {
   document.getElementById('modal-box').innerHTML = html;
@@ -569,17 +606,31 @@ function openModal(html) {
 }
 function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
 
-// 4. WORLD GENERATOR (RUNS ONLY ON "⚽ 커리어 시작하기")
+// 4. PLAYER & WORLD GENERATOR
+function makeStats(pos, ovr) {
+  const b = ovr;
+  return {
+    pac: clamp(b + rand(-7,7), 35, 99),
+    sho: clamp(b + (pos==='FW'?6:pos==='MF'?0:-12) + rand(-6,6), 30, 99),
+    pas: clamp(b + (pos==='MF'?6:0) + rand(-6,6), 35, 99),
+    dri: clamp(b + (pos==='FW'||pos==='MF'?4:-6) + rand(-6,6), 35, 99),
+    def: clamp(b + (pos==='DF'?8:pos==='GK'?4:-15) + rand(-6,6), 25, 99),
+    phy: clamp(b + rand(-7,7), 40, 99)
+  };
+}
+
 function makePlayer(pos, baseOvr, natCode, clubId, forceAge = 20) {
   const pool = NAME_POOLS[natCode] || NAME_POOLS.ENG;
-  const ovr = clamp(Math.round(baseOvr + rand(-4, 4)), 52, 92);
+  const ovr = clamp(Math.round(baseOvr + rand(-4, 4)), 54, 92);
   const pot = clamp(ovr + rand(5, 16), ovr, 96);
   const val = Math.max(8, Math.round(Math.pow(Math.max(1, ovr - 52), 2.05) * 0.65));
   const wage = Number(Math.max(0.05, Math.pow(Math.max(1, ovr - 48), 1.8) * 0.002).toFixed(2));
   return {
     id: uid(), clubId, name: `${pick(pool.f)} ${pick(pool.l)}`, nat: NATIONS[natCode]?.name || '유럽',
-    pos, age: forceAge, ovr, pot, stam: rand(88, 100), val, wage,
-    apps: 0, goals: 0, assists: 0, isLegend: false
+    pos, age: forceAge, ovr, pot, stam: rand(88, 100), val, wage, stats: makeStats(pos, ovr),
+    apps: 0, goals: 0, assists: 0, cs: 0, ratSum: 0,
+    mApps: 0, mGoals: 0, mAssists: 0, mCs: 0, mRatSum: 0,
+    isLegend: false
   };
 }
 
@@ -590,21 +641,76 @@ function makeLegend(row, clubId) {
   return {
     id: uid(), clubId, name, nat, pos,
     age: 16, // STRICT RULE: ALL LEGENDS START AT AGE 16
-    ovr, pot: 99, stam: 100, val, wage,
-    apps: 0, goals: 0, assists: 0, isLegend: true
+    ovr, pot: 99, stam: 100, val, wage, stats: makeStats(pos, ovr),
+    apps: 0, goals: 0, assists: 0, cs: 0, ratSum: 0,
+    mApps: 0, mGoals: 0, mAssists: 0, mCs: 0, mRatSum: 0,
+    isLegend: true
   };
 }
 
-function autoLineup(club) {
+// 3-TIER AUTO-SELECTION PRESETS (1군 선발 / 후보 선발 / 후보 2 선발)
+function pickBalancedBench(club, usedSet, mode) {
+  const avail = club.squad.filter(p => !usedSet.has(p.id));
+  const sortFn = mode === 'third'
+    ? (a,b) => a.age - b.age || b.pot - a.pot || b.ovr - a.ovr
+    : (a,b) => (b.ovr + b.stam*0.12) - (a.ovr + a.stam*0.12);
+  avail.sort(sortFn);
+  const bench = [], bUsed = new Set();
+  const take = (pos, cnt) => {
+    for (let i = 0; i < cnt; i++) {
+      const p = avail.find(x => !bUsed.has(x.id) && (!pos || x.pos === pos));
+      if (p) { bench.push(p.id); bUsed.add(p.id); }
+    }
+  };
+  take('GK', 1); take('DF', 2); take('MF', 2); take('FW', 2);
+  while (bench.length < 7) {
+    const p = avail.find(x => !bUsed.has(x.id));
+    if (!p) break;
+    bench.push(p.id); bUsed.add(p.id);
+  }
+  return bench;
+}
+
+function applySquadPreset(club, mode = 'first') {
   const slots = FORMATIONS[club.tactics.formation];
   const xi = [], used = new Set();
-  slots.forEach(s => {
-    let best = club.squad.filter(p => !used.has(p.id) && p.pos === s.pos).sort((a,b) => b.ovr - a.ovr)[0];
-    if (!best) best = club.squad.filter(p => !used.has(p.id)).sort((a,b) => b.ovr - a.ovr)[0];
-    if (best) { xi.push(best.id); used.add(best.id); }
-  });
+
+  if (mode === 'first') {
+    slots.forEach(s => {
+      let cand = club.squad.filter(p => !used.has(p.id) && p.pos === s.pos)
+        .sort((a,b) => (b.ovr + b.stam*0.15) - (a.ovr + a.stam*0.15));
+      if (!cand.length) cand = club.squad.filter(p => !used.has(p.id)).sort((a,b) => b.ovr - a.ovr);
+      if (cand[0]) { xi.push(cand[0].id); used.add(cand[0].id); }
+    });
+  } else if (mode === 'second') {
+    // 2nd-String Rotation: intentionally rest 1st-string per position when depth allows
+    const firstXI = new Set();
+    const tmpUsed = new Set();
+    slots.forEach(s => {
+      let c = club.squad.filter(p => !tmpUsed.has(p.id) && p.pos === s.pos).sort((a,b) => b.ovr - a.ovr);
+      if (!c.length) c = club.squad.filter(p => !tmpUsed.has(p.id)).sort((a,b) => b.ovr - a.ovr);
+      if (c[0]) { firstXI.add(c[0].id); tmpUsed.add(c[0].id); }
+    });
+    slots.forEach(s => {
+      let cand = club.squad.filter(p => !used.has(p.id) && !firstXI.has(p.id) && p.pos === s.pos).sort((a,b) => b.ovr - a.ovr);
+      if (!cand.length) cand = club.squad.filter(p => !used.has(p.id) && !firstXI.has(p.id)).sort((a,b) => b.ovr - a.ovr);
+      if (!cand.length) cand = club.squad.filter(p => !used.has(p.id) && p.pos === s.pos).sort((a,b) => b.ovr - a.ovr);
+      if (!cand.length) cand = club.squad.filter(p => !used.has(p.id)).sort((a,b) => b.ovr - a.ovr);
+      if (cand[0]) { xi.push(cand[0].id); used.add(cand[0].id); }
+    });
+  } else {
+    // 3rd-String / Deep Rotation & Youth (youngest, least-played, 16yo prospects)
+    const rankThird = (a,b) => (a.age - b.age) || (a.apps - b.apps) || (b.pot - a.pot);
+    slots.forEach(s => {
+      let cand = club.squad.filter(p => !used.has(p.id) && p.pos === s.pos).sort(rankThird);
+      if (!cand.length) cand = club.squad.filter(p => !used.has(p.id)).sort(rankThird);
+      if (cand[0]) { xi.push(cand[0].id); used.add(cand[0].id); }
+    });
+  }
+
   club.lineup = xi;
-  club.bench = club.squad.filter(p => !used.has(p.id)).sort((a,b) => b.ovr - a.ovr).slice(0, 7).map(p => p.id);
+  club.bench = pickBalancedBench(club, used, mode);
+  club.activePreset = mode;
 }
 
 function genFixtures(ids) {
@@ -631,7 +737,7 @@ function pairCup(ids) {
 function createWorld(mgrName, userClubId, legMode) {
   _idSeq = 1;
   const clubs = {};
-  const posList = ['GK','GK','DF','DF','DF','DF','DF','DF','MF','MF','MF','MF','MF','MF','FW','FW','FW','FW'];
+  const posList = ['GK','GK','GK','DF','DF','DF','DF','DF','DF','DF','MF','MF','MF','MF','MF','MF','MF','FW','FW','FW','FW','FW'];
   Object.keys(NATIONS).forEach(nat => {
     [1, 2].forEach(div => {
       for (let i = 0; i < 20; i++) {
@@ -639,15 +745,17 @@ function createWorld(mgrName, userClubId, legMode) {
         const form = pick(Object.keys(FORMATIONS));
         const c = {
           id: m.id, name: m.name, short: m.short, nat, div, c1: m.c1, c2: m.c2, rep: m.rep,
-          budget: m.budget, wageBudget: m.wageBudget, balance: m.budget * 2,
+          mgr: m.id === userClubId ? mgrName : `${pick(MGR_SURNAMES)} 감독`,
+          budget: m.budget, wageBudget: m.wageBudget, balance: m.balance, stadium: m.stadium,
           squad: [], youth: [],
           tactics: { formation: form, mentality: 3, passing: '혼합', tempo: '보통', pressing: '보통', defLine: '표준' },
-          lineup: [], bench: []
+          lineup: [], bench: [], activePreset: 'first',
+          mPts: 0, mW: 0, mD: 0, mL: 0, mGf: 0, mGa: 0, streak: 0
         };
         // STRICT RULE: ALL REGULAR PLAYERS START AT AGE 20
         posList.forEach(pos => c.squad.push(makePlayer(pos, c.rep - 4, nat, c.id, 20)));
         for (let y = 0; y < 3; y++) c.youth.push(makePlayer(pick(['GK','DF','MF','FW']), c.rep - 18, nat, c.id, 16));
-        autoLineup(c);
+        applySquadPreset(c, 'first');
         clubs[c.id] = c;
       }
     });
@@ -661,19 +769,20 @@ function createWorld(mgrName, userClubId, legMode) {
     if (legMode === 'home' && homeId && clubs[homeId]) clubs[homeId].squad.unshift(makeLegend(row, homeId));
     else freeAgents.unshift(makeLegend(row, null));
   });
-  if (legMode === 'home') Object.values(clubs).forEach(autoLineup);
+  if (legMode === 'home') Object.values(clubs).forEach(c => applySquadPreset(c, 'first'));
 
   const st = {
     season: 1, year: 2026, day: 0, mgrName, userClubId, clubs, freeAgents,
     fixtures: {}, tables: {}, faCups: {}, ucl: null,
-    inbox: [], training: '균형', forceTransfer: false
+    news: [], awards: { monthly: [], seasons: [] },
+    training: '균형', confidence: 80, forceTransfer: false
   };
   initComps(st);
   const uc = st.clubs[userClubId];
-  addInbox(st, '🎉 감독 취임 환영', `${mgrName} 감독님, ${uc.name} 부임을 환영합니다! 초기 이적 예산 ${fmtEok(uc.budget)}, 주급 예산 ${fmtWage(uc.wageBudget)}이 배정되었습니다.`);
-  addInbox(st, '👑 53명의 월드 레전드(전원 16세) 합류', legMode === 'home'
-    ? '친정팀 자동 배치 모드로 시작되었습니다! 각 레전드가 친정팀에 배치되었습니다.'
-    : '레전드 FA 모드로 시작되었습니다! [이적 & 레전드 → 👑 레전드 영입관]에서 메시·호날두·펠레·박지성·손흥민 등을 영입하세요!');
+  addNews(st, 'club', `🎉 ${mgrName}, ${uc.name} 신임 감독 공식 취임`, `${uc.name} 보드진은 ${mgrName}에게 초기 이적 예산 ${fmtEok(uc.budget)}과 주급 예산 ${fmtWage(uc.wageBudget)}을 전폭 지원하기로 결정했습니다.`, false);
+  addNews(st, 'award', '👑 56명의 16세 월드 레전드 유럽 무대 상륙!', legMode === 'home'
+    ? '친정팀 자동 배치 모드가 적용되어 메시·호날두·펠레·박지성·손흥민 등 56명의 레전드가 각 친정팀에 합류했습니다!'
+    : '레전드 FA 모드가 적용되었습니다! [이적 & 레전드 → 👑 레전드 영입관]에서 16세 월드 레전드들을 자유롭게 영입하세요!', true);
   return st;
 }
 
@@ -700,9 +809,9 @@ function initComps(st) {
   st.ucl = { name: '유러피언 챔피언스컵', names:['16강','8강','4강','결승'], rounds:[pairCup(uclT.sort(()=>Math.random()-0.5))], winner:null };
 }
 
-function addInbox(st, title, body) {
-  st.inbox.unshift({ date: fmtDate(st.year, st.day), title, body });
-  if (st.inbox.length > 25) st.inbox.pop();
+function addNews(st, cat, title, body, isGold = false) {
+  st.news.unshift({ id: uid(), date: fmtDate(st.year, st.day), cat, title, body, read: false, isGold });
+  if (st.news.length > 60) st.news.pop();
 }
 
 // 5. SAVE / LOAD
@@ -719,10 +828,11 @@ function loadSlot(slot) {
   if (!raw) return;
   try {
     G = JSON.parse(raw);
-    compNat = G.clubs[G.userClubId].nat;
-    compView = String(G.clubs[G.userClubId].div);
+    const uc = G.clubs[G.userClubId];
+    compNat = uc.nat; compView = String(uc.div);
+    recNat = uc.nat; recDiv = uc.div;
     enterGame();
-    showToast(`${G.clubs[G.userClubId].name} 커리어를 불러왔습니다!`);
+    showToast(`${uc.name} 커리어를 불러왔습니다!`);
   } catch { showToast('세이브 파일을 불러오지 못했습니다.'); }
 }
 
@@ -744,7 +854,7 @@ function renderStartScreen() {
           <div class="club-crest" style="background:${m.c1}; border:2px solid ${m.c2};">${m.short}</div>
           <div style="min-width:0;">
             <div class="text-xs font-bold truncate">${m.name}</div>
-            <div style="font-size:10px; color:var(--gold);">명성 ${m.rep}</div>
+            <div style="font-size:10px; color:var(--gold);">명성 ${m.rep} · ${(m.stadium/1000).toFixed(0)}k석</div>
           </div>
         </div>
         <div class="flex justify-between text-xs">
@@ -756,29 +866,24 @@ function renderStartScreen() {
   }
   document.getElementById('start-club-grid').innerHTML = gridHtml;
 
-  // Preview selected club
   let selMeta = getClubMeta('ENG', 1, 0);
   Object.keys(NATIONS).forEach(n => [1,2].forEach(d => {
-    for (let i = 0; i < 20; i++) {
-      const m = getClubMeta(n, d, i);
-      if (m.id === sClubId) selMeta = m;
-    }
+    for (let i = 0; i < 20; i++) { const m = getClubMeta(n, d, i); if (m.id === sClubId) selMeta = m; }
   }));
   document.getElementById('start-preview').innerHTML = `
     <div class="flex items-center gap-3" style="margin-bottom:8px;">
       <div class="club-crest" style="width:42px; height:42px; background:${selMeta.c1}; border:2px solid ${selMeta.c2};">${selMeta.short}</div>
       <div>
         <div class="text-sm font-black">${selMeta.name}</div>
-        <div class="text-xs text-emerald">${NATIONS[selMeta.nat].flag} ${NATIONS[selMeta.nat]['d'+selMeta.div]}</div>
+        <div class="text-xs text-emerald">${NATIONS[selMeta.nat].flag} ${NATIONS[selMeta.nat]['d'+selMeta.div]} · 구장 ${selMeta.stadium.toLocaleString()}석</div>
       </div>
     </div>
     <div class="flex justify-between text-xs" style="border-top:1px solid var(--border); padding-top:8px;">
       <span>이적 예산: <strong class="text-emerald">${fmtEok(selMeta.budget)}</strong></span>
-      <span>주급 예산: <strong>${selMeta.wageBudget}억/주</strong></span>
+      <span>잔고: <strong class="text-gold">${fmtEok(selMeta.balance)}</strong></span>
     </div>
   `;
 
-  // Saved slots
   let sh = '';
   [0,1,2,3].forEach(s => {
     const raw = SafeStore.get(SAVE_PREFIX + s + '_m');
@@ -791,7 +896,6 @@ function renderStartScreen() {
   });
   document.getElementById('start-saves').innerHTML = sh || '<div class="text-xs text-muted">저장된 커리어가 없습니다.</div>';
 }
-
 window.pickStartClub = function(id) { sClubId = id; renderStartScreen(); };
 
 function enterGame() {
@@ -800,7 +904,7 @@ function enterGame() {
   switchTab('home');
 }
 
-// 7. CALENDAR & DAILY PROGRESSION
+// 7. CALENDAR, DAILY NEWS & MONTHLY AWARDS
 function getDayEvent(day) {
   const li = LEAGUE_DAYS.indexOf(day); if (li !== -1) return { type:'league', r: li };
   const fi = FA_DAYS.indexOf(day); if (fi !== -1) return { type:'fa', r: fi };
@@ -842,6 +946,7 @@ function updateHeader() {
   document.getElementById('hdr-date').textContent = fmtDate(G.year, G.day);
   document.getElementById('hdr-budget').textContent = `이적 예산: ${fmtEok(uc.budget)}`;
   document.getElementById('hdr-wage').textContent = `주급 예산: ${fmtWage(uc.wageBudget)}`;
+  document.getElementById('hdr-conf').textContent = `신뢰도: ${G.confidence}%`;
 
   const nm = getNextUserMatch();
   document.getElementById('hdr-cd').textContent = nm ? (nm.diff === 0 ? '⚽ 오늘 경기!' : `다음 경기 D-${nm.diff}`) : '시즌 종료 임박';
@@ -851,6 +956,13 @@ function updateHeader() {
   if (todayM) btn.textContent = '⚽ 경기 입장';
   else if (autoTimer) btn.textContent = '⏸ 일시정지';
   else btn.textContent = '▶ 계속 진행';
+
+  // Ticker & Unread count
+  const unread = G.news.filter(n => !n.read).length;
+  const uEl = document.getElementById('nav-unread');
+  if (unread > 0) { uEl.textContent = unread > 99 ? '99+' : unread; uEl.classList.remove('hidden'); }
+  else uEl.classList.add('hidden');
+  if (G.news[0]) document.getElementById('ticker-text').textContent = `${G.news[0].title} — ${G.news[0].body}`;
 }
 
 function getClubStr(c) {
@@ -861,11 +973,42 @@ function getClubStr(c) {
 
 function recordTable(nat, div, hid, aid, hg, ag) {
   const ht = G.tables[nat][div][hid], at = G.tables[nat][div][aid];
+  const hc = G.clubs[hid], ac = G.clubs[aid];
   if (!ht || !at) return;
   ht.p++; at.p++; ht.gf += hg; ht.ga += ag; at.gf += ag; at.ga += hg;
-  if (hg > ag) { ht.w++; ht.pts += 3; at.l++; }
-  else if (hg < ag) { at.w++; at.pts += 3; ht.l++; }
-  else { ht.d++; ht.pts++; at.d++; at.pts++; }
+  hc.mGf += hg; hc.mGa += ag; ac.mGf += ag; ac.mGa += hg;
+  if (hg > ag) {
+    ht.w++; ht.pts += 3; at.l++;
+    hc.mW++; hc.mPts += 3; ac.mL++;
+    hc.streak = Math.max(1, hc.streak + 1); ac.streak = 0;
+  } else if (hg < ag) {
+    at.w++; at.pts += 3; ht.l++;
+    ac.mW++; ac.mPts += 3; hc.mL++;
+    ac.streak = Math.max(1, ac.streak + 1); hc.streak = 0;
+  } else {
+    ht.d++; ht.pts++; at.d++; at.pts++;
+    hc.mD++; hc.mPts++; ac.mD++; ac.mPts++;
+  }
+}
+
+function creditMatchStats(club, goals, conceded) {
+  const xi = club.lineup.map(id => club.squad.find(p => p.id === id)).filter(Boolean);
+  if (!xi.length) return;
+  const attackers = xi.filter(p => p.pos === 'FW' || p.pos === 'MF');
+  const gk = xi.find(p => p.pos === 'GK') || xi[0];
+
+  xi.forEach(p => {
+    const r = Number(clamp(6.3 + (goals - conceded)*0.22 + (Math.random()-0.45)*1.1, 5.2, 9.6).toFixed(1));
+    p.apps++; p.ratSum += r;
+    p.mApps++; p.mRatSum += r;
+  });
+  if (conceded === 0 && gk) { gk.cs++; gk.mCs++; }
+  for (let i = 0; i < goals; i++) {
+    const sc = pick(attackers.length ? attackers : xi);
+    const as = pick(xi.filter(p => p.id !== sc.id));
+    sc.goals++; sc.mGoals++; sc.ratSum += 0.7; sc.mRatSum += 0.7;
+    if (as && Math.random() < 0.75) { as.assists++; as.mAssists++; as.ratSum += 0.4; as.mRatSum += 0.4; }
+  }
 }
 
 function simAILeague(m, nat, div) {
@@ -875,6 +1018,8 @@ function simAILeague(m, nat, div) {
   const ag = Math.max(0, Math.round(1.05 - diff + (Math.random() - 0.46) * 2.1));
   m[2] = 1; m[3] = hg; m[4] = ag;
   recordTable(nat, div, m[0], m[1], hg, ag);
+  creditMatchStats(h, hg, ag);
+  creditMatchStats(a, ag, hg);
 }
 
 function simAICup(m) {
@@ -892,15 +1037,121 @@ function advanceCup(cup, rIdx) {
     cup.winner = ws[0];
     if (cup.winner === G.userClubId) {
       const uc = G.clubs[G.userClubId], prize = cup.name.includes('챔피언스컵') ? 600 : 180;
-      uc.budget += prize;
-      addInbox(G, `🏆 ${cup.name} 우승!`, `축하합니다! 우승 상금 ${fmtEok(prize)}이 이적 예산에 추가되었습니다!`);
+      uc.budget += prize; G.confidence = clamp(G.confidence + 12, 0, 100);
+      addNews(G, 'award', `🏆 ${uc.name}, ${cup.name} 우승 달성!`, `축하합니다! 우승 상금 ${fmtEok(prize)}이 이적 예산에 지급되었습니다.`, true);
     }
   } else if (rIdx + 1 < cup.names.length) {
     cup.rounds[rIdx + 1] = pairCup(ws);
   }
 }
 
+// Dynamic Between-Matchday News Generator
+function generateDailyNews() {
+  const uc = G.clubs[G.userClubId];
+  const nm = getNextUserMatch();
+
+  // 1) Pre-match preview 1-2 days before match
+  if (nm && (nm.diff === 1 || nm.diff === 2) && Math.random() < 0.7) {
+    const opp = G.clubs[nm.h === uc.id ? nm.a : nm.h];
+    addNews(G, 'match', `📢 [프리뷰] ${uc.name} vs ${opp.name} 빅매치 예고`, `${nm.comp} 맞대결이 ${nm.diff}일 앞으로 다가왔습니다. 현지 언론은 양 팀의 치열한 중원 싸움을 예고했습니다.`);
+    return;
+  }
+
+  // 2) Random vivid football world events
+  if (Math.random() < 0.55) {
+    const r = Math.random();
+    if (r < 0.30) {
+      // AI Transfer Rumor / Deal
+      const c1 = pick(Object.values(G.clubs).filter(c => c.div === 1 && c.id !== uc.id));
+      const c2 = pick(Object.values(G.clubs).filter(c => c.div === 1 && c.id !== uc.id && c.id !== c1.id));
+      const p = pick(c1.squad);
+      if (p) addNews(G, 'transfer', `💼 [이적 루머] ${c2.name}, ${c1.name}의 ${p.name} 영입 타진`, `유럽 이적시장 소식통에 따르면 ${c2.name}가 OVR ${p.ovr}의 ${p.name}(${p.age}세) 영입을 위해 약 ${fmtEok(Math.round(p.val*1.2))}을 준비 중입니다.`);
+    } else if (r < 0.55) {
+      // Training standout
+      const star = pick(uc.squad);
+      if (star) {
+        if (star.ovr < star.pot && Math.random() < 0.45) star.ovr++;
+        addNews(G, 'club', `🔥 훈련장 리포트: ${star.name} 눈부신 컨디션`, `수석 코치 보고에 따르면 ${star.name}(${star.age}세, OVR ${star.ovr}) 선수가 '${G.training}' 훈련에서 압도적인 집중력을 보였습니다.`);
+      }
+    } else if (r < 0.78) {
+      // League title / wonderkid highlight
+      const leagueClubs = Object.values(G.clubs).filter(c => c.nat === uc.nat && c.div === uc.div);
+      const allP = leagueClubs.flatMap(c => c.squad);
+      const topS = allP.sort((a,b) => b.goals - a.goals)[0];
+      if (topS && topS.goals >= 2) {
+        const sc = G.clubs[topS.clubId];
+        addNews(G, 'match', `⚽ 득점왕 레이스: ${topS.name}(${sc.name}) ${topS.goals}골 선두 질주`, `${NATIONS[uc.nat]['d'+uc.div]}에서 ${topS.name}(${topS.age}세) 선수가 물오른 골 감각으로 득점 선두를 달리고 있습니다.`);
+      }
+    } else {
+      // Board confidence / streak
+      if (uc.streak >= 3) {
+        addNews(G, 'club', `👏 ${uc.name} ${uc.streak}연승 행진! 보드진 극찬`, `${G.mgrName} 체제에서 ${uc.name}가 상승세를 타며 구단 신뢰도가 ${G.confidence}%를 기록 중입니다.`);
+      } else {
+        addNews(G, 'club', `🏥 메디컬 리포트: ${uc.name} 선수단 컨디션 양호`, `메디컬 팀은 현재 1군 선수단의 전반적인 피로도가 안정적으로 관리되고 있다고 보고했습니다.`);
+      }
+    }
+  }
+}
+
+// Monthly Awards Calculator (Player / Manager / Young Player of the Month)
+function processMonthlyAwards(monthLabel) {
+  const uc = G.clubs[G.userClubId];
+  const leagueClubs = Object.values(G.clubs).filter(c => c.nat === uc.nat && c.div === uc.div);
+  const playedAny = leagueClubs.some(c => (c.mW + c.mD + c.mL) > 0);
+  if (!playedAny) return false;
+
+  const allP = leagueClubs.flatMap(c => c.squad.filter(p => p.mApps > 0).map(p => {
+    const avgR = p.mRatSum / p.mApps;
+    const score = p.mGoals * 3.2 + p.mAssists * 2.1 + p.mCs * 2.4 + avgR * 2.5;
+    return { p, club: c, avgR, score };
+  }));
+  allP.sort((a,b) => b.score - a.score);
+  const potmTop3 = allP.slice(0, 3);
+
+  const youngTop3 = allP.filter(x => x.p.age <= 20).slice(0, 3);
+
+  const mgrTop3 = [...leagueClubs].sort((a,b) => b.mPts - a.mPts || (b.mGf - b.mGa) - (a.mGf - a.mGa)).slice(0, 3);
+
+  const record = {
+    season: G.season, month: monthLabel, league: `${NATIONS[uc.nat].flag} ${NATIONS[uc.nat]['d'+uc.div]}`,
+    potm: potmTop3[0] ? { name: potmTop3[0].p.name, club: potmTop3[0].club.name, stats: `${potmTop3[0].p.mGoals}골 ${potmTop3[0].p.mAssists}도움 · 평점 ${potmTop3[0].avgR.toFixed(2)}`, isUser: potmTop3[0].club.id === uc.id } : null,
+    motm: mgrTop3[0] ? { name: mgrTop3[0].mgr, club: mgrTop3[0].name, stats: `${mgrTop3[0].mW}승 ${mgrTop3[0].mD}무 ${mgrTop3[0].mL}패 (${mgrTop3[0].mPts}점)`, isUser: mgrTop3[0].id === uc.id } : null,
+    ypotm: youngTop3[0] ? { name: youngTop3[0].p.name, club: youngTop3[0].club.name, age: youngTop3[0].p.age, stats: `${youngTop3[0].p.mGoals}골 ${youngTop3[0].p.mAssists}도움`, isUser: youngTop3[0].club.id === uc.id } : null
+  };
+  G.awards.monthly.unshift(record);
+
+  const userWon = record.potm?.isUser || record.motm?.isUser || record.ypotm?.isUser;
+  if (userWon) G.confidence = clamp(G.confidence + 5, 0, 100);
+
+  addNews(G, 'award', `🏆 ${monthLabel} ${record.league} 월간 수상자 발표!`,
+    `이달의 선수: ${record.potm?.name || '-'} (${record.potm?.club || '-'}) / 이달의 감독: ${record.motm?.name || '-'} (${record.motm?.club || '-'}) / 영플레이어: ${record.ypotm?.name || '-'}`, true);
+
+  // Reset monthly counters
+  leagueClubs.forEach(c => {
+    c.mPts = 0; c.mW = 0; c.mD = 0; c.mL = 0; c.mGf = 0; c.mGa = 0;
+    c.squad.forEach(p => { p.mApps = 0; p.mGoals = 0; p.mAssists = 0; p.mCs = 0; p.mRatSum = 0; });
+  });
+
+  // Show celebratory modal
+  stopAuto();
+  openModal(`
+    <div style="text-align:center; margin-bottom:14px;">
+      <div class="badge icon-badge" style="padding:4px 12px; font-size:11px; margin-bottom:6px;">🏆 MONTHLY AWARDS</div>
+      <h2 class="text-lg font-black text-gold" style="margin:0;">${monthLabel} ${record.league} 월간 시상식</h2>
+    </div>
+    <div class="flex flex-col gap-2">
+      ${record.potm ? `<div class="card legend-card"><div class="text-xs text-gold font-bold">🏆 이달의 선수상 (POTM)</div><div class="text-sm font-black">${record.potm.name} (${record.potm.club})</div><div class="text-xs text-muted">${record.potm.stats}</div></div>` : ''}
+      ${record.motm ? `<div class="card" style="${record.motm.isUser?'border-color:var(--emerald);':''}"><div class="text-xs text-emerald font-bold">👔 이달의 감독상 (MOTM)</div><div class="text-sm font-black">${record.motm.name} (${record.motm.club})</div><div class="text-xs text-muted">${record.motm.stats}</div></div>` : ''}
+      ${record.ypotm ? `<div class="card"><div class="text-xs text-sky font-bold">🌟 이달의 영플레이어상 (U20)</div><div class="text-sm font-black">${record.ypotm.name} (${record.ypotm.age}세 · ${record.ypotm.club})</div><div class="text-xs text-muted">${record.ypotm.stats}</div></div>` : ''}
+    </div>
+    ${userWon ? `<div class="text-xs text-emerald font-bold" style="text-align:center; margin-top:10px;">✨ 우리 구단 수상 보너스: 보드진 신뢰도 +5%!</div>` : ''}
+    <button onclick="closeModal()" class="btn btn-gold w-full" style="margin-top:14px;">확인</button>
+  `);
+  return true;
+}
+
 function advanceOneDay(manual = false) {
+  const prevMonth = getCalDate(G.year, G.day).getMonth();
   const ev = getDayEvent(G.day);
   if (ev.type === 'league') {
     Object.keys(NATIONS).forEach(nat => [1,2].forEach(div => {
@@ -919,12 +1170,24 @@ function advanceOneDay(manual = false) {
   if (G.day >= SEASON_END_DAY) { stopAuto(); openSeasonEnd(); return 'end'; }
 
   G.day++;
+  const curDate = getCalDate(G.year, G.day);
   const uc = G.clubs[G.userClubId];
   uc.squad.forEach(p => { p.stam = clamp(p.stam + 4, 40, 100); });
   if (G.day % 7 === 0) {
     uc.squad.forEach(p => { if (p.age <= 24 && p.ovr < p.pot && Math.random() < 0.25) p.ovr++; });
     saveSlot(0, true);
   }
+
+  // Monthly Awards check on month boundary
+  if (curDate.getMonth() !== prevMonth) {
+    const prevD = getCalDate(G.year, G.day - 1);
+    const awarded = processMonthlyAwards(`${prevD.getFullYear()}년 ${prevD.getMonth()+1}월`);
+    if (awarded) { updateHeader(); if (currentTab === 'home') switchTab('home'); return 'award'; }
+  }
+
+  // Generate mid-matchday news
+  generateDailyNews();
+
   updateHeader();
   if (manual || currentTab === 'home') switchTab(currentTab);
   if (getUserMatchOnDay(G.day)) return '⚽ 오늘 경기가 예정되어 있습니다!';
@@ -939,6 +1202,7 @@ function getSortedTable(nat, div) {
 function switchTab(tab) {
   if (tab !== 'match' && matchRaf) { cancelAnimationFrame(matchRaf); matchRaf = null; }
   currentTab = tab;
+  if (tab === 'home' && G) G.news.forEach(n => n.read = true);
   document.querySelectorAll('#main-nav .nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   updateHeader();
   const v = document.getElementById('main-view');
@@ -947,15 +1211,24 @@ function switchTab(tab) {
   else if (tab === 'match') renderMatchTab(v);
   else if (tab === 'transfers') renderTransfers(v);
   else if (tab === 'comps') renderComps(v);
+  else if (tab === 'records') renderRecords(v);
   else if (tab === 'club') renderClub(v);
 }
 
-// ---------- TAB: HOME ----------
+// ---------- TAB: HOME & NEWS FEED ----------
 function renderHome(el) {
   const uc = G.clubs[G.userClubId];
   const nm = getNextUserMatch();
   const tbl = getSortedTable(uc.nat, uc.div);
   const rank = tbl.findIndex(r => r.id === uc.id) + 1;
+
+  const filteredNews = newsFilter === 'ALL' ? G.news : G.news.filter(n => n.cat === newsFilter);
+  const catMeta = {
+    award: { lbl: '🏆 수상', cls: 'cat-award' },
+    match: { lbl: '⚽ 경기', cls: 'cat-match' },
+    transfer: { lbl: '💼 이적', cls: 'cat-transfer' },
+    club: { lbl: '🏥 구단', cls: 'cat-club' }
+  };
 
   let nextHtml = '<div class="text-xs text-muted">예정된 경기가 없습니다.</div>';
   if (nm) {
@@ -970,26 +1243,40 @@ function renderHome(el) {
         <div class="font-black text-muted" style="padding:0 10px;">VS</div>
         <div style="text-align:center; flex:1;"><div class="club-crest" style="margin:0 auto 4px; background:${ac.c1}; border:2px solid ${ac.c2};">${ac.short}</div><div class="text-xs font-bold truncate">${ac.name}</div></div>
       </div>
-      ${nm.diff===0 ? `<button onclick="launchMatch(getUserMatchOnDay(G.day))" class="btn btn-emerald w-full" style="margin-top:10px;">⚽ 2.5D 경기 입장</button>` : ''}
+      ${nm.diff===0 ? `<button onclick="launchMatch(getUserMatchOnDay(G.day))" class="btn btn-emerald w-full" style="margin-top:10px;">⚽ 60fps 2.5D 경기 입장</button>` : ''}
     `;
   }
 
   el.innerHTML = `
     <div class="grid-12">
       <div class="panel col-7">
-        <h3 class="text-base font-bold" style="margin:0 0 12px;">📩 구단 메일함</h3>
-        <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
-          ${G.inbox.map(m => `
-            <div class="card">
-              <div class="flex justify-between text-xs" style="margin-bottom:4px;">
-                <strong class="text-sm">${m.title}</strong>
-                <span class="text-muted">${m.date}</span>
+        <div class="flex justify-between items-center flex-wrap gap-2" style="margin-bottom:12px;">
+          <h3 class="text-base font-bold" style="margin:0;">📰 뉴스 & 구단 메일함</h3>
+          <div class="flex gap-1 flex-wrap">
+            ${[['ALL','전체'],['award','🏆 수상'],['match','⚽ 경기'],['transfer','💼 이적'],['club','🏥 구단']].map(([k,lbl]) =>
+              `<button onclick="newsFilter='${k}'; renderHome(document.getElementById('main-view'))" class="btn btn-sm ${newsFilter===k?'btn-emerald':'btn-dark'}">${lbl}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="flex flex-col gap-2" style="max-height:500px; overflow-y:auto;">
+          ${filteredNews.map(n => {
+            const cm = catMeta[n.cat] || catMeta.club;
+            return `
+              <div class="card ${n.isGold?'legend-card':''}">
+                <div class="flex justify-between items-center gap-2" style="margin-bottom:4px;">
+                  <div class="flex items-center gap-2 truncate">
+                    <span class="badge ${cm.cls}">${cm.lbl}</span>
+                    <strong class="text-sm truncate ${n.isGold?'text-gold':''}">${n.title}</strong>
+                  </div>
+                  <span class="text-xs text-muted" style="flex-shrink:0;">${n.date}</span>
+                </div>
+                <div class="text-xs text-muted">${n.body}</div>
               </div>
-              <div class="text-xs text-muted">${m.body}</div>
-            </div>
-          `).join('')}
+            `;
+          }).join('') || '<div class="text-xs text-muted">해당 카테고리의 뉴스가 없습니다.</div>'}
         </div>
       </div>
+
       <div class="col-5 flex flex-col gap-4">
         <div class="panel">${nextHtml}</div>
         <div class="panel">
@@ -1004,83 +1291,96 @@ function renderHome(el) {
             </tbody>
           </table>
         </div>
+        <div class="panel">
+          <div class="flex justify-between items-center" style="margin-bottom:8px;">
+            <strong class="text-sm">🏆 최근 월간 수상</strong>
+            <button onclick="switchTab('records')" class="text-xs text-gold font-bold">기록 & 수상 →</button>
+          </div>
+          ${G.awards.monthly[0] ? `
+            <div class="text-xs flex flex-col gap-1">
+              <div><span class="text-gold font-bold">이달의 선수:</span> ${G.awards.monthly[0].potm?.name || '-'} (${G.awards.monthly[0].potm?.club || '-'})</div>
+              <div><span class="text-emerald font-bold">이달의 감독:</span> ${G.awards.monthly[0].motm?.name || '-'} (${G.awards.monthly[0].motm?.club || '-'})</div>
+            </div>
+          ` : '<div class="text-xs text-muted">첫 월간 시상은 8월 말에 발표됩니다.</div>'}
+        </div>
       </div>
     </div>
   `;
 }
 
-// ---------- TAB: SQUAD & TACTICS ----------
+// ---------- TAB: SQUAD & TACTICS (3-TIER PRESETS) ----------
 function renderSquad(el) {
   const uc = G.clubs[G.userClubId];
   const slots = FORMATIONS[uc.tactics.formation];
+  const benchSet = new Set(uc.bench || []);
+  const lineupSet = new Set(uc.lineup || []);
+  const benchPlayers = (uc.bench || []).map(id => uc.squad.find(p => p.id === id)).filter(Boolean);
+  const reservePlayers = uc.squad.filter(p => !lineupSet.has(p.id) && !benchSet.has(p.id));
+  const presetLabels = { first: '⚡ 1군 선발', second: '🔄 후보 선발', third: '🌱 후보 2 선발', custom: '🛠️ 수동 편성' };
 
   el.innerHTML = `
     <div class="grid-12">
       <div class="panel col-7">
         <div class="flex justify-between items-center flex-wrap gap-2" style="margin-bottom:10px;">
-          <div class="flex gap-2">
-            <select onchange="changeFormation(this.value)" class="inp font-bold">
+          <div class="flex gap-2 flex-wrap items-center">
+            <select onchange="changeFormation(this.value)" class="inp font-bold" style="padding:6px 10px;">
               ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${uc.tactics.formation===f?'selected':''}>${f}</option>`).join('')}
             </select>
-            <button onclick="autoLineup(G.clubs[G.userClubId]); swapKey=null; renderSquad(document.getElementById('main-view')); showToast('최적 선발 배치 완료');" class="btn btn-dark btn-sm text-emerald">✨ 최적 선발</button>
+            <span class="badge cat-match">${presetLabels[uc.activePreset] || '⚡ 1군 선발'}</span>
           </div>
-          <span class="text-xs text-muted">두 선수를 클릭해 위치 교체</span>
+          <div class="flex gap-1 flex-wrap">
+            <button onclick="runPreset('first')" class="btn btn-sm ${uc.activePreset==='first'?'btn-emerald':'btn-dark'}">⚡ 1군 선발</button>
+            <button onclick="runPreset('second')" class="btn btn-sm ${uc.activePreset==='second'?'btn-sky':'btn-dark'}">🔄 후보 선발</button>
+            <button onclick="runPreset('third')" class="btn btn-sm ${uc.activePreset==='third'?'btn-gold':'btn-dark'}">🌱 후보 2 선발</button>
+          </div>
         </div>
 
         <div class="tactic-pitch">
           ${slots.map((s, idx) => {
             const p = uc.squad.find(x => x.id === uc.lineup[idx]);
-            const sel = swapKey === idx;
+            const sel = swapKey === 'xi_' + idx;
             const leg = p && p.isLegend;
             return `
               <div class="pitch-node" style="top:${94 - s.x}%; left:${s.y}%;">
-                <button onclick="swapSlot(${idx})" class="pitch-dot ${sel?'swap-sel':''} ${leg?'leg-ring':''}" style="background:${uc.c1}; border:2px solid ${leg?'#fbbf24':uc.c2};">
+                <button onclick="swapSlot('xi_${idx}')" class="pitch-dot ${sel?'swap-sel':''} ${leg?'leg-ring':''}" style="background:${uc.c1}; border:2px solid ${leg?'#fbbf24':uc.c2};">
                   ${p ? p.ovr : '?'}
                 </button>
-                <span style="margin-top:2px; padding:1px 5px; border-radius:4px; background:rgba(0,0,0,0.8); font-size:10px; font-weight:700; color:${leg?'#fde047':'#fff'}; white-space:nowrap;">
+                <span onclick="if('${p?p.id:''}') openPlayerModal('${p?p.id:''}')" style="cursor:pointer; margin-top:2px; padding:1px 5px; border-radius:4px; background:rgba(0,0,0,0.82); font-size:10px; font-weight:700; color:${leg?'#fde047':'#fff'}; white-space:nowrap;">
                   ${leg?'👑 ':''}${p ? p.name.split(' ').pop() : '-'} (${p?p.age:20})
                 </span>
               </div>
             `;
           }).join('')}
         </div>
+        <div class="text-xs text-muted" style="margin-top:8px;">💡 두 선수를 차례로 클릭해 선발/후보/명단 제외 간 위치를 교체할 수 있습니다. 선수 이름을 누르면 6각형 능력치 차트를 봅니다.</div>
       </div>
 
-      <div class="col-5 flex flex-col gap-4">
-        <div class="panel flex flex-col gap-3">
+      <div class="col-5 flex flex-col gap-3">
+        <div class="panel flex flex-col gap-2">
           <strong class="text-sm">⚙️ 팀 전술 지침</strong>
           <div>
-            <div class="text-xs text-muted" style="margin-bottom:4px;">성향: <strong style="color:#fff;">${['','매우 수비적','수비적','균형','공격적','매우 공격적'][uc.tactics.mentality]}</strong></div>
+            <div class="text-xs text-muted">성향: <strong style="color:#fff;">${['','매우 수비적','수비적','균형','공격적','매우 공격적'][uc.tactics.mentality]}</strong></div>
             <input type="range" min="1" max="5" value="${uc.tactics.mentality}" onchange="G.clubs[G.userClubId].tactics.mentality=Number(this.value); renderSquad(document.getElementById('main-view'))" class="w-full" />
           </div>
           <div class="grid-2 text-xs">
-            <div><label class="text-muted">패스</label><select onchange="G.clubs[G.userClubId].tactics.passing=this.value" class="inp w-full">${['짧은','혼합','다이렉트'].map(v=>`<option ${uc.tactics.passing===v?'selected':''}>${v}</option>`).join('')}</select></div>
-            <div><label class="text-muted">템포</label><select onchange="G.clubs[G.userClubId].tactics.tempo=this.value" class="inp w-full">${['느림','보통','빠름'].map(v=>`<option ${uc.tactics.tempo===v?'selected':''}>${v}</option>`).join('')}</select></div>
-            <div><label class="text-muted">압박</label><select onchange="G.clubs[G.userClubId].tactics.pressing=this.value" class="inp w-full">${['낮음','보통','게겐프레싱'].map(v=>`<option ${uc.tactics.pressing===v?'selected':''}>${v}</option>`).join('')}</select></div>
-            <div><label class="text-muted">수비라인</label><select onchange="G.clubs[G.userClubId].tactics.defLine=this.value" class="inp w-full">${['낮음','표준','높음'].map(v=>`<option ${uc.tactics.defLine===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div><label class="text-muted">패스</label><select onchange="G.clubs[G.userClubId].tactics.passing=this.value" class="inp w-full" style="padding:5px 8px;">${['짧은','혼합','다이렉트'].map(v=>`<option ${uc.tactics.passing===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div><label class="text-muted">템포</label><select onchange="G.clubs[G.userClubId].tactics.tempo=this.value" class="inp w-full" style="padding:5px 8px;">${['느림','보통','빠름'].map(v=>`<option ${uc.tactics.tempo===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div><label class="text-muted">압박</label><select onchange="G.clubs[G.userClubId].tactics.pressing=this.value" class="inp w-full" style="padding:5px 8px;">${['낮음','보통','게겐프레싱'].map(v=>`<option ${uc.tactics.pressing===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div><label class="text-muted">수비라인</label><select onchange="G.clubs[G.userClubId].tactics.defLine=this.value" class="inp w-full" style="padding:5px 8px;">${['낮음','표준','높음'].map(v=>`<option ${uc.tactics.defLine===v?'selected':''}>${v}</option>`).join('')}</select></div>
           </div>
         </div>
 
         <div class="panel">
-          <strong class="text-sm" style="display:block; margin-bottom:8px;">벤치 & 후보 (${uc.squad.length - uc.lineup.length}명)</strong>
-          <div class="flex flex-col gap-1" style="max-height:280px; overflow-y:auto;">
-            ${uc.squad.filter(p => !uc.lineup.includes(p.id)).map(p => {
-              const k = 'b_' + p.id;
-              return `
-                <div class="card flex justify-between items-center" style="padding:8px 10px; ${swapKey===k?'border-color:#fde047;':''}">
-                  <div class="flex items-center gap-2 truncate">
-                    <span class="badge pos-${p.pos}">${p.pos}</span>
-                    ${p.isLegend?'<span class="badge icon-badge">👑</span>':''}
-                    <strong class="text-xs truncate ${p.isLegend?'text-gold':''}">${p.name}</strong>
-                    <span class="text-xs text-muted">${p.age}세</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-emerald">${p.ovr}</span>
-                    <button onclick="swapSlot('${k}')" class="btn btn-dark btn-sm">교체</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
+          <strong class="text-sm text-sky" style="display:block; margin-bottom:6px;">🪑 후보 명단 (벤치 ${benchPlayers.length}명)</strong>
+          <div class="flex flex-col gap-1" style="max-height:175px; overflow-y:auto;">
+            ${benchPlayers.map((p, i) => renderRosterRow(p, 'bn_' + i)).join('') || '<div class="text-xs text-muted">벤치가 비어 있습니다.</div>'}
+          </div>
+        </div>
+
+        <div class="panel">
+          <strong class="text-sm text-muted" style="display:block; margin-bottom:6px;">📋 명단 제외 (${reservePlayers.length}명)</strong>
+          <div class="flex flex-col gap-1" style="max-height:155px; overflow-y:auto;">
+            ${reservePlayers.map(p => renderRosterRow(p, 'rs_' + p.id)).join('') || '<div class="text-xs text-muted">명단 제외 선수가 없습니다.</div>'}
           </div>
         </div>
       </div>
@@ -1088,33 +1388,124 @@ function renderSquad(el) {
   `;
 }
 
+function renderRosterRow(p, k) {
+  return `
+    <div class="card flex justify-between items-center" style="padding:6px 9px; ${swapKey===k?'border-color:#fde047;':''}">
+      <div onclick="openPlayerModal('${p.id}')" class="flex items-center gap-2 truncate" style="cursor:pointer;">
+        <span class="badge pos-${p.pos}">${p.pos}</span>
+        ${p.isLegend?'<span class="badge icon-badge">👑</span>':''}
+        <strong class="text-xs truncate ${p.isLegend?'text-gold':''}">${p.name}</strong>
+        <span class="text-xs text-muted">${p.age}세</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-muted">${Math.round(p.stam)}%</span>
+        <span class="text-xs font-bold text-emerald">${p.ovr}</span>
+        <button onclick="swapSlot('${k}')" class="btn btn-dark btn-sm" style="padding:3px 8px;">교체</button>
+      </div>
+    </div>
+  `;
+}
+
+window.runPreset = function(mode) {
+  applySquadPreset(G.clubs[G.userClubId], mode);
+  swapKey = null;
+  renderSquad(document.getElementById('main-view'));
+  const names = { first:'⚡ 1군 최정예 선발 + 벤치', second:'🔄 2군 로테이션 후보 선발 + 벤치', third:'🌱 유망주/후보 2 선발 + 벤치' };
+  showToast(`${names[mode]} 편성 완료!`);
+};
+
 window.changeFormation = function(f) {
   G.clubs[G.userClubId].tactics.formation = f;
-  autoLineup(G.clubs[G.userClubId]);
+  applySquadPreset(G.clubs[G.userClubId], G.clubs[G.userClubId].activePreset || 'first');
   renderSquad(document.getElementById('main-view'));
 };
 
 window.swapSlot = function(k) {
   const uc = G.clubs[G.userClubId];
-  if (swapKey === null) { swapKey = k; renderSquad(document.getElementById('main-view')); return; }
+  if (!swapKey) { swapKey = k; renderSquad(document.getElementById('main-view')); return; }
   if (swapKey === k) { swapKey = null; renderSquad(document.getElementById('main-view')); return; }
-  if (typeof swapKey === 'number' && typeof k === 'number') {
-    const tmp = uc.lineup[swapKey]; uc.lineup[swapKey] = uc.lineup[k]; uc.lineup[k] = tmp;
-  } else if (typeof swapKey === 'number' && typeof k === 'string') {
-    uc.lineup[swapKey] = k.slice(2);
-  } else if (typeof swapKey === 'string' && typeof k === 'number') {
-    uc.lineup[k] = swapKey.slice(2);
-  }
+
+  const getPid = key => {
+    if (key.startsWith('xi_')) return uc.lineup[Number(key.slice(3))];
+    if (key.startsWith('bn_')) return uc.bench[Number(key.slice(3))];
+    return key.slice(3);
+  };
+  const setPid = (key, pid) => {
+    if (key.startsWith('xi_')) uc.lineup[Number(key.slice(3))] = pid;
+    else if (key.startsWith('bn_')) uc.bench[Number(key.slice(3))] = pid;
+  };
+  const p1 = getPid(swapKey), p2 = getPid(k);
+  setPid(swapKey, p2);
+  setPid(k, p1);
+  uc.activePreset = 'custom';
   swapKey = null;
   renderSquad(document.getElementById('main-view'));
 };
+
+// Player Detail Modal with 6-Axis Radar Chart
+window.openPlayerModal = function(pid) {
+  const found = getAllPlayers().find(x => x.p.id === pid);
+  if (!found) return;
+  const { p, club } = found;
+  const avgR = p.apps ? (p.ratSum / p.apps).toFixed(2) : '-';
+  openModal(`
+    <div class="flex justify-between items-center" style="margin-bottom:10px;">
+      <div class="flex items-center gap-2">
+        <span class="badge pos-${p.pos}">${p.pos}</span>
+        ${p.isLegend?'<span class="badge icon-badge">👑 ICON</span>':''}
+        <strong class="text-base ${p.isLegend?'text-gold':''}">${p.name}</strong>
+      </div>
+      <button onclick="closeModal()" class="btn btn-dark btn-sm">✕</button>
+    </div>
+    <div class="grid-2" style="align-items:center;">
+      <div class="text-xs flex flex-col gap-1">
+        <div>소속: <strong>${club ? club.name : '자유계약(FA)'}</strong></div>
+        <div>국적 / 나이: <strong>${p.nat} · ${p.age}세</strong></div>
+        <div>능력치 / 잠재력: <strong class="text-emerald">OVR ${p.ovr} / POT ${p.pot}</strong></div>
+        <div>시장가치 / 주급: <strong>${fmtEok(p.val)} / ${fmtWage(p.wage)}</strong></div>
+        <div>시즌 기록: <strong>${p.apps}경기 ${p.goals}골 ${p.assists}도움 (평점 ${avgR})</strong></div>
+      </div>
+      <div style="width:180px; height:180px; margin:0 auto;">
+        <canvas id="radar-cv" width="180" height="180"></canvas>
+      </div>
+    </div>
+  `);
+  drawRadar(p.stats || makeStats(p.pos, p.ovr));
+};
+
+function drawRadar(st) {
+  const c = document.getElementById('radar-cv'); if (!c) return;
+  const ctx = c.getContext('2d'), cx = 90, cy = 90, r = 64;
+  const keys = [['PAC',st.pac],['SHO',st.sho],['PAS',st.pas],['DRI',st.dri],['DEF',st.def],['PHY',st.phy]];
+  ctx.clearRect(0,0,180,180);
+  [0.33, 0.66, 1].forEach(lv => {
+    ctx.beginPath();
+    keys.forEach((_, i) => {
+      const a = -Math.PI/2 + i*(Math.PI*2/6);
+      const x = cx + Math.cos(a)*r*lv, y = cy + Math.sin(a)*r*lv;
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.closePath(); ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.stroke();
+  });
+  ctx.beginPath();
+  keys.forEach(([lbl, val], i) => {
+    const a = -Math.PI/2 + i*(Math.PI*2/6), rv = (val/100)*r;
+    const x = cx + Math.cos(a)*rv, y = cy + Math.sin(a)*rv;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.closePath(); ctx.fillStyle = 'rgba(16,185,129,0.35)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  keys.forEach(([lbl, val], i) => {
+    const a = -Math.PI/2 + i*(Math.PI*2/6);
+    ctx.fillText(`${lbl} ${val}`, cx + Math.cos(a)*(r+16), cy + Math.sin(a)*(r+14));
+  });
+}
 
 // ---------- TAB: TRANSFERS & LEGENDS HALL ----------
 function renderTransfers(el) {
   const on = !!G.forceTransfer;
   el.innerHTML = `
     <div class="flex flex-col gap-4">
-      <!-- Force Transfer Switch Banner -->
       <div class="panel flex justify-between items-center flex-wrap gap-3" style="${on?'border-color:var(--gold); background:rgba(251,191,36,0.12);':''}">
         <div>
           <div class="text-sm font-black ${on?'text-gold':''}">⚡ 무조건 영입 스위치 (인게임 에디터) — ${on?'ON (활성화됨)':'OFF'}</div>
@@ -1125,7 +1516,6 @@ function renderTransfers(el) {
         </button>
       </div>
 
-      <!-- Sub-tabs & Filters -->
       <div class="flex justify-between items-center flex-wrap gap-2">
         <div class="flex gap-2 flex-wrap">
           <button onclick="trSubTab='legends'; renderTransfers(document.getElementById('main-view'))" class="btn btn-sm ${trSubTab==='legends'?'btn-gold':'btn-dark'}">👑 레전드 영입관 (전원 16세)</button>
@@ -1181,7 +1571,7 @@ window.renderTransfersList = function() {
                 <span class="badge pos-${p.pos}">${p.pos}</span>
                 <span class="badge icon-badge">👑 OVR ${p.ovr}</span>
               </div>
-              <div class="text-sm font-black text-gold truncate">${p.name}</div>
+              <div onclick="openPlayerModal('${p.id}')" style="cursor:pointer;" class="text-sm font-black text-gold truncate">${p.name}</div>
               <div class="text-xs text-muted">${p.age}세 · ${p.nat} · ${club ? club.name : '자유계약(FA)'}</div>
             </div>
             <div class="flex justify-between items-center" style="border-top:1px solid rgba(251,191,36,0.25); padding-top:8px;">
@@ -1201,7 +1591,7 @@ window.renderTransfersList = function() {
             ${shown.map(({ p, club }) => `
               <tr>
                 <td><span class="badge pos-${p.pos}">${p.pos}</span></td>
-                <td>${p.isLegend?'<span class="badge icon-badge">👑</span> ':''}<strong class="${p.isLegend?'text-gold':''}">${p.name}</strong></td>
+                <td onclick="openPlayerModal('${p.id}')" style="cursor:pointer;">${p.isLegend?'<span class="badge icon-badge">👑</span> ':''}<strong class="${p.isLegend?'text-gold':''}">${p.name}</strong></td>
                 <td>${p.age}세</td>
                 <td class="text-muted">${club ? club.name : 'FA'}</td>
                 <td class="font-bold text-emerald">${p.ovr} / ${p.pot}</td>
@@ -1217,10 +1607,8 @@ window.renderTransfersList = function() {
 };
 
 window.openNegModal = function(pid) {
-  const found = getAllPlayers().find(x => x.p.id === pid);
-  if (!found) return;
-  const { p, club } = found;
-  const on = !!G.forceTransfer;
+  const found = getAllPlayers().find(x => x.p.id === pid); if (!found) return;
+  const { p, club } = found, on = !!G.forceTransfer;
   const defFee = club ? Math.round(p.val * 1.1) : 0;
 
   openModal(`
@@ -1231,18 +1619,15 @@ window.openNegModal = function(pid) {
     <div class="text-xs text-muted" style="margin-bottom:12px;">
       소속: ${club ? club.name : '자유계약(FA)'} · 시장가치 ${fmtEok(p.val)} · 희망 주급 ${fmtWage(p.wage)}
     </div>
-
     <div class="card flex justify-between items-center" style="margin-bottom:12px; ${on?'border-color:var(--gold);':''}">
       <span class="text-xs font-bold ${on?'text-gold':''}">⚡ 무조건 영입 스위치 (${on?'ON':'OFF'})</span>
       <button onclick="G.forceTransfer=!G.forceTransfer; openNegModal('${p.id}')" class="btn btn-sm ${on?'btn-gold':'btn-dark'}">${on?'끄기':'켜기'}</button>
     </div>
-
     <div class="flex flex-col gap-2 text-xs">
       ${club ? `<div><label class="text-muted">이적료 제의 (억 원)</label><input id="neg-fee" type="number" min="0" value="${defFee}" class="inp w-full" style="margin-top:4px;" /></div>` : '<input id="neg-fee" type="hidden" value="0" />'}
       <div><label class="text-muted">주급 제의 (억/주)</label><input id="neg-wage" type="number" step="0.05" min="0" value="${p.wage}" class="inp w-full" style="margin-top:4px;" /></div>
       <div id="neg-fb" class="text-gold font-bold" style="min-height:16px;"></div>
     </div>
-
     <div class="flex flex-col gap-2" style="margin-top:12px;">
       ${on ? `<button onclick="execTransfer('${p.id}', true)" class="btn btn-gold w-full">⚡ 0원 즉시 강제 영입</button>` : ''}
       <div class="flex justify-end gap-2">
@@ -1254,11 +1639,8 @@ window.openNegModal = function(pid) {
 };
 
 window.execTransfer = function(pid, zeroForce) {
-  const found = getAllPlayers().find(x => x.p.id === pid);
-  if (!found) return;
-  const { p, club } = found;
-  const uc = G.clubs[G.userClubId];
-  const on = !!G.forceTransfer;
+  const found = getAllPlayers().find(x => x.p.id === pid); if (!found) return;
+  const { p, club } = found, uc = G.clubs[G.userClubId], on = !!G.forceTransfer;
   const fee = zeroForce ? 0 : Math.max(0, Number(document.getElementById('neg-fee')?.value) || 0);
   const wage = Math.max(0, Number(document.getElementById('neg-wage')?.value) || 0);
   const fb = document.getElementById('neg-fb');
@@ -1269,11 +1651,11 @@ window.execTransfer = function(pid, zeroForce) {
     if (wage < p.wage * 0.95) { fb.textContent = `선수 거절: 최소 ${fmtWage(p.wage)} 이상 요구`; return; }
   }
 
-  if (club) { club.squad = club.squad.filter(x => x.id !== p.id); autoLineup(club); }
+  if (club) { club.squad = club.squad.filter(x => x.id !== p.id); applySquadPreset(club, 'first'); }
   else G.freeAgents = G.freeAgents.filter(x => x.id !== p.id);
   p.clubId = uc.id; p.wage = wage; uc.squad.unshift(p);
   uc.budget -= fee;
-  addInbox(G, `✅ [오피셜] ${p.name} 영입 완료!`, `${p.isLegend?'👑 ':''}${p.name}(${p.age}세, OVR ${p.ovr}) 선수가 이적료 ${fmtEok(fee)}에 합류했습니다.`);
+  addNews(G, 'transfer', `✅ [오피셜] ${uc.name}, ${p.name} 영입 완료!`, `${p.isLegend?'👑 ':''}${p.name}(${p.age}세, OVR ${p.ovr}) 선수가 이적료 ${fmtEok(fee)}에 합류했습니다.`, p.isLegend);
   saveSlot(0, true); closeModal(); updateHeader(); renderTransfers(document.getElementById('main-view'));
   showToast(`${p.isLegend?'👑 ':''}${p.name} 영입 성공!`);
 };
@@ -1340,6 +1722,96 @@ function renderComps(el) {
   }
 }
 
+// ---------- TAB: RECORDS & AWARDS (득점왕·도움왕·평점왕·클린시트왕·역대 수상) ----------
+function renderRecords(el) {
+  const leagueClubs = Object.values(G.clubs).filter(c => c.nat === recNat && c.div === recDiv);
+  const players = leagueClubs.flatMap(c => c.squad.map(p => ({ p, club: c, avg: p.apps ? p.ratSum / p.apps : 0 })));
+
+  el.innerHTML = `
+    <div class="flex flex-col gap-4">
+      <div class="flex justify-between items-center flex-wrap gap-2">
+        <div class="flex gap-1 flex-wrap">
+          ${[['goals','⚽ 득점왕'],['assists','🎯 도움왕'],['rating','⭐ 최고 평점왕'],['cs','🧤 클린시트왕'],['hof','🏆 역대 수상 기록']].map(([k,lbl]) =>
+            `<button onclick="recSub='${k}'; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recSub===k?(k==='hof'?'btn-gold':'btn-emerald'):'btn-dark'}">${lbl}</button>`
+          ).join('')}
+        </div>
+        ${recSub !== 'hof' ? `
+          <div class="flex gap-1 flex-wrap">
+            ${Object.keys(NATIONS).map(n => `<button onclick="recNat='${n}'; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recNat===n?'btn-sky':'btn-dark'}">${NATIONS[n].flag}</button>`).join('')}
+            <button onclick="recDiv=1; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recDiv===1?'btn-gold':'btn-dark'}">1부</button>
+            <button onclick="recDiv=2; renderRecords(document.getElementById('main-view'))" class="btn btn-sm ${recDiv===2?'btn-gold':'btn-dark'}">2부</button>
+          </div>
+        ` : ''}
+      </div>
+      <div id="rec-body" class="panel"></div>
+    </div>
+  `;
+
+  const body = document.getElementById('rec-body');
+  if (recSub === 'hof') {
+    body.innerHTML = `
+      <div class="grid-2">
+        <div>
+          <h3 class="text-base font-bold text-gold" style="margin:0 0 10px;">🗓️ 역대 월간 수상 (이달의 선수/감독/영플레이어)</h3>
+          <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
+            ${G.awards.monthly.map(a => `
+              <div class="card">
+                <div class="text-xs font-bold text-emerald" style="margin-bottom:4px;">${a.month} · ${a.league}</div>
+                <div class="text-xs">🏆 선수: <strong>${a.potm?.name || '-'}</strong> (${a.potm?.club || '-'})</div>
+                <div class="text-xs">👔 감독: <strong>${a.motm?.name || '-'}</strong> (${a.motm?.club || '-'})</div>
+                <div class="text-xs">🌟 영플레이어: <strong>${a.ypotm?.name || '-'}</strong> (${a.ypotm?.club || '-'})</div>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">아직 월간 수상 기록이 없습니다. 8월 말부터 자동 집계됩니다.</div>'}
+          </div>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-gold" style="margin:0 0 10px;">👑 역대 시즌 결산 시상식 (발롱도르·득점왕·베스트11)</h3>
+          <div class="flex flex-col gap-2" style="max-height:460px; overflow-y:auto;">
+            ${G.awards.seasons.map(s => `
+              <div class="card legend-card">
+                <div class="text-xs font-black text-gold" style="margin-bottom:6px;">${s.year}/${s.year+1} 시즌 (${s.league})</div>
+                <div class="text-xs">👑 발롱도르: <strong>${s.ballonDor}</strong></div>
+                <div class="text-xs">🏆 올해의 선수: <strong>${s.poty}</strong></div>
+                <div class="text-xs">👔 올해의 감독: <strong>${s.moty}</strong></div>
+                <div class="text-xs">⚽ 득점왕 / 🎯 도움왕: <strong>${s.topScorer} / ${s.topAssist}</strong></div>
+                <div class="text-xs">🧤 골든 글러브: <strong>${s.goldenGlove}</strong></div>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">시즌 종료 시 시즌 결산 시상식 기록이 영구 보존됩니다.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  let list = [], valHeader = '골', valFn = x => x.p.goals;
+  if (recSub === 'goals') { list = players.filter(x => x.p.goals > 0).sort((a,b) => b.p.goals - a.p.goals || b.p.assists - a.p.assists).slice(0,20); valHeader = '득점'; valFn = x => x.p.goals; }
+  else if (recSub === 'assists') { list = players.filter(x => x.p.assists > 0).sort((a,b) => b.p.assists - a.p.assists || b.p.goals - a.p.goals).slice(0,20); valHeader = '도움'; valFn = x => x.p.assists; }
+  else if (recSub === 'rating') { list = players.filter(x => x.p.apps >= 1).sort((a,b) => b.avg - a.avg).slice(0,20); valHeader = '평균 평점'; valFn = x => x.avg.toFixed(2); }
+  else if (recSub === 'cs') { list = players.filter(x => x.p.pos === 'GK' && x.p.cs > 0).sort((a,b) => b.p.cs - a.p.cs).slice(0,15); valHeader = '클린시트'; valFn = x => x.p.cs; }
+
+  body.innerHTML = `
+    <h3 class="text-base font-bold" style="margin:0 0 10px;">${NATIONS[recNat].flag} ${NATIONS[recNat]['d'+recDiv]} — ${valHeader} 순위</h3>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>순위</th><th>선수</th><th>나이</th><th>소속</th><th>출전</th><th style="text-align:right;">${valHeader}</th></tr></thead>
+        <tbody>
+          ${list.map((x, i) => `
+            <tr class="${x.club.id===G.userClubId?'user-row':''}">
+              <td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+              <td onclick="openPlayerModal('${x.p.id}')" style="cursor:pointer;">${x.p.isLegend?'<span class="badge icon-badge">👑</span> ':''}<strong class="${x.p.isLegend?'text-gold':''}">${x.p.name}</strong></td>
+              <td>${x.p.age}세</td>
+              <td class="text-muted">${x.club.name}</td>
+              <td>${x.p.apps}</td>
+              <td style="text-align:right;" class="text-emerald font-black">${valFn(x)}</td>
+            </tr>
+          `).join('') || '<tr><td colspan="6" class="text-muted" style="text-align:center; padding:20px;">시즌 경기가 진행되면 개인 기록이 집계됩니다.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 // ---------- TAB: CLUB & FINANCES & SAVES ----------
 function renderClub(el) {
   const uc = G.clubs[G.userClubId];
@@ -1352,10 +1824,10 @@ function renderClub(el) {
         <strong class="text-base">💰 재정 & 예산 조정</strong>
         <div class="grid-2 text-xs">
           <div class="card"><div class="text-muted">이적 예산</div><div class="text-lg font-black text-emerald">${fmtEok(uc.budget)}</div></div>
-          <div class="card"><div class="text-muted">주급 예산 / 사용</div><div class="text-sm font-bold text-gold">${fmtWage(uc.wageBudget)} / ${fmtWage(curW)}</div></div>
+          <div class="card"><div class="text-muted">구단 잔고 / 구장</div><div class="text-sm font-bold text-gold">${fmtEok(uc.balance)} · ${(uc.stadium/1000).toFixed(0)}k석</div></div>
         </div>
         <div>
-          <label class="text-xs text-muted">이적 예산 ↔ 주급 예산 슬라이더</label>
+          <label class="text-xs text-muted">이적 예산 ↔ 주급 예산 (${fmtWage(uc.wageBudget)} / 사용 ${fmtWage(curW)})</label>
           <input type="range" min="0" max="${pool}" value="${uc.budget}" oninput="const c=G.clubs[G.userClubId]; c.budget=Number(this.value); c.wageBudget=Math.max(5, Number(((${pool}-c.budget)/10).toFixed(1))); updateHeader(); renderClub(document.getElementById('main-view'))" class="w-full" />
         </div>
         <strong class="text-sm" style="margin-top:6px;">🏋️ 훈련 집중</strong>
@@ -1415,12 +1887,12 @@ window.importJSON = function(e) {
   r.readAsText(f);
 };
 
-// ---------- TAB: 2.5D TV BROADCAST MATCH ENGINE ----------
+// ---------- TAB: SILKY-SMOOTH 60FPS 2.5D TV BROADCAST MATCH ENGINE ----------
 const SKINS = ['#fde0c4','#f1c27d','#e0ac69','#c68642','#8d5524'];
 const HAIRS = ['#111827','#27272a','#451a03','#78350f','#b45309','#facc15'];
 
 function getStepMs(spd) {
-  return spd===0.25 ? 2800 : spd===0.5 ? 2000 : spd===1 ? 1300 : spd===2 ? 650 : 280;
+  return spd===0.25 ? 2400 : spd===0.5 ? 1600 : spd===1 ? 1050 : spd===2 ? 520 : 240;
 }
 
 function renderMatchTab(el) {
@@ -1430,8 +1902,8 @@ function renderMatchTab(el) {
       <div class="panel" style="text-align:center; padding:40px 20px;">
         <div style="font-size:36px; margin-bottom:10px;">🏟️</div>
         <h2 class="text-lg font-black" style="margin:0 0 6px;">오늘은 공식 경기가 없는 날입니다</h2>
-        <p class="text-xs text-muted" style="margin:0 0 18px;">상단의 [+1일] 또는 [▶ 계속 진행]으로 경기일까지 이동하거나, 지금 바로 친선경기로 2.5D 중계 엔진을 테스트해 보세요!</p>
-        <button onclick="startFriendly()" class="btn btn-emerald">⚽ 2.5D 친선경기 바로 테스트</button>
+        <p class="text-xs text-muted" style="margin:0 0 18px;">상단의 [+1일] 또는 [▶ 계속 진행]으로 경기일까지 이동하거나, 지금 바로 친선경기로 부드러운 60fps 2.5D 중계 엔진을 테스트해 보세요!</p>
+        <button onclick="startFriendly()" class="btn btn-emerald">⚽ 60fps 2.5D 친선경기 바로 테스트</button>
       </div>
     `;
     return;
@@ -1441,7 +1913,6 @@ function renderMatchTab(el) {
   const m = activeMatch;
   el.innerHTML = `
     <div class="flex flex-col gap-3">
-      <!-- Scoreboard -->
       <div class="panel flex justify-between items-center" style="padding:10px 16px;">
         <div class="flex items-center gap-2" style="flex:1; justify-content:flex-end;">
           <strong class="text-sm truncate">${m.hc.name}</strong>
@@ -1471,7 +1942,6 @@ function renderMatchTab(el) {
             </div>
           </div>
 
-          <!-- Controls -->
           <div class="panel flex justify-between items-center flex-wrap gap-2" style="padding:10px 12px;">
             <div class="flex items-center gap-2 flex-wrap">
               <button id="m-play-btn" onclick="toggleMatchPlay()" class="btn btn-emerald btn-sm">${m.playing?'⏸ 일시정지':'▶ 킥오프'}</button>
@@ -1491,7 +1961,6 @@ function renderMatchTab(el) {
             </div>
           </div>
 
-          <!-- Live Stats -->
           <div class="panel flex justify-between text-xs" style="text-align:center; padding:10px;">
             <div style="flex:1;"><div class="text-muted">점유율</div><strong id="ms-poss">50% - 50%</strong></div>
             <div style="flex:1;"><div class="text-muted">슈팅</div><strong id="ms-sh">0 - 0</strong></div>
@@ -1518,6 +1987,7 @@ function renderMatchTab(el) {
   resizeMatchCv();
   renderLiveRatings();
   if (matchRaf) cancelAnimationFrame(matchRaf);
+  activeMatch.lastFrameTs = performance.now();
   matchRaf = requestAnimationFrame(matchLoop);
 }
 
@@ -1538,33 +2008,37 @@ window.launchMatch = function(nm) {
       const s = sl[idx] || { x:50, y:50 };
       const bx = isH ? s.x : 100 - s.x, by = isH ? s.y : 100 - s.y;
       return {
-        pid: p.id, p, num: idx+1, bx, by, x: bx, y: by, tx: bx, ty: by,
-        stam: p.stam, rat: 6.5, phase: Math.random()*6,
+        pid: p.id, p, num: idx+1, bx, by, rx: bx, ry: by, tx: bx, ty: by,
+        stam: p.stam, rat: 6.5, runPhase: Math.random()*6,
         skin: SKINS[idx % SKINS.length], hair: HAIRS[(idx*2) % HAIRS.length]
       };
     });
   };
-  const crowd = Array.from({length:120}, () => ({
+  const crowd = Array.from({length:110}, () => ({
     rx: Math.random(), ry: Math.random(),
     col: pick([hc.c1, hc.c2, ac.c1, '#e2e8f0', '#fbbf24']), off: Math.random()*6
   }));
 
   activeMatch = {
     nm, hc, ac, uHome, min:0, playing:false, done:false, spd:1, cam:'tv25d', subs:5,
-    hg:0, ag:0, camX:50, camZoom:1, netShake:0, netSide:0, goalFlash:0, tick:0, lastTs:0,
-    ball: { x:50, y:50, z:0, tx:50, ty:50, vz:0, trail:[] },
+    hg:0, ag:0, netShake:0, netSide:0, goalFlash:0, timeSec:0, lastFrameTs:0, simAccum:0,
+    ball: { rx:50, ry:50, z:0, tx:50, ty:50, vz:0 },
     hT: mkT(hc, true), aT: mkT(ac, false), crowd,
     st: { hTk:1, aTk:1, hSh:0, aSh:0, hSot:0, aSot:0, hXg:0, aXg:0 },
     logs: [{ cls:'text-emerald font-bold', txt:"00' 양 팀 선수들이 2.5D 스타디움에 입장했습니다. [▶ 킥오프]를 눌러 시작하세요!" }]
   };
+  bgMeta = '';
   switchTab('match');
 };
 
 function resizeMatchCv() {
   const c = document.getElementById('match-canvas'); if (!c || !c.parentElement) return;
   const r = c.parentElement.getBoundingClientRect();
-  c.width = Math.max(300, r.width); c.height = Math.max(200, r.height);
+  c.width = Math.max(320, Math.round(r.width));
+  c.height = Math.max(200, Math.round(r.height));
+  bgMeta = ''; // trigger offscreen background cache rebuild
 }
+
 window.toggleMatchPlay = function() {
   if (!activeMatch || activeMatch.done) return;
   activeMatch.playing = !activeMatch.playing;
@@ -1579,6 +2053,7 @@ window.setMatchSpd = function(s) {
 window.setMatchCam = function(c) {
   if (!activeMatch) return;
   activeMatch.cam = c;
+  bgMeta = '';
   document.querySelectorAll('.m-cam').forEach(b => b.className = `btn btn-sm m-cam ${b.dataset.c===c?'btn-gold':'text-muted'}`);
 };
 window.instantFinish = function() {
@@ -1603,35 +2078,54 @@ function addLog(min, txt, cls = 'text-muted') {
   }
 }
 
+// TRUE 60FPS DELTA-TIME LOOP (Zero Stuttering!)
 function matchLoop(ts) {
   if (!activeMatch || currentTab !== 'match') return;
   const m = activeMatch;
-  m.tick++;
-  if (m.playing && !m.done && (ts - m.lastTs) >= getStepMs(m.spd)) {
-    m.lastTs = ts;
-    simMinute();
-  }
-  const lerp = m.spd <= 0.5 ? 0.05 : m.spd === 1 ? 0.08 : 0.15;
-  m.ball.x += (m.ball.tx - m.ball.x) * (lerp * 1.45);
-  m.ball.y += (m.ball.ty - m.ball.y) * (lerp * 1.45);
-  if (m.ball.z > 0 || m.ball.vz !== 0) {
-    m.ball.z += m.ball.vz; m.ball.vz -= 0.09;
-    if (m.ball.z <= 0) { m.ball.z = 0; m.ball.vz = Math.abs(m.ball.vz) > 0.35 ? -m.ball.vz * 0.42 : 0; }
-  }
-  if (m.tick % 2 === 0) {
-    m.ball.trail.push({ x: m.ball.x, y: m.ball.y, z: m.ball.z });
-    if (m.ball.trail.length > 8) m.ball.trail.shift();
-  }
-  m.camX += (m.ball.x - m.camX) * 0.05;
-  m.camZoom += (((m.ball.x < 24 || m.ball.x > 76) ? 1.1 : 1.0) - m.camZoom) * 0.04;
-  if (m.netShake > 0) m.netShake = Math.max(0, m.netShake - 0.04);
-  if (m.goalFlash > 0) m.goalFlash = Math.max(0, m.goalFlash - 0.025);
+  const dt = Math.min(0.05, Math.max(0.001, (ts - (m.lastFrameTs || ts)) / 1000));
+  m.lastFrameTs = ts;
+  m.timeSec += dt;
 
-  [...m.hT, ...m.aT].forEach(t => {
-    const dx = (t.tx - t.x) * lerp, dy = (t.ty - t.y) * lerp;
-    t.x += dx; t.y += dy;
-    t.phase += Math.min(0.45, Math.hypot(dx, dy) * 0.55 + (m.playing ? 0.04 : 0));
-  });
+  // Decoupled simulation clock
+  if (m.playing && !m.done) {
+    m.simAccum += dt * 1000;
+    const step = getStepMs(m.spd);
+    if (m.simAccum >= step) {
+      m.simAccum -= step;
+      simMinute();
+    }
+  }
+
+  // Smooth 60fps interpolation for ball & players (continuous even at 0.25x!)
+  const pLerp = Math.min(1, dt * (m.spd <= 0.5 ? 3.2 : m.spd === 1 ? 5.2 : 9.0));
+  const bLerp = Math.min(1, dt * (m.spd <= 0.5 ? 5.0 : m.spd === 1 ? 7.8 : 13.0));
+
+  m.ball.rx += (m.ball.tx - m.ball.rx) * bLerp;
+  m.ball.ry += (m.ball.ty - m.ball.ry) * bLerp;
+  if (m.ball.z > 0 || m.ball.vz !== 0) {
+    m.ball.z += m.ball.vz * dt * 26;
+    m.ball.vz -= 2.9 * dt;
+    if (m.ball.z <= 0) {
+      m.ball.z = 0;
+      m.ball.vz = Math.abs(m.ball.vz) > 0.35 ? -m.ball.vz * 0.42 : 0;
+    }
+  }
+
+  if (m.netShake > 0) m.netShake = Math.max(0, m.netShake - dt * 2.2);
+  if (m.goalFlash > 0) m.goalFlash = Math.max(0, m.goalFlash - dt * 1.4);
+
+  for (let i = 0; i < m.hT.length; i++) {
+    const t = m.hT[i];
+    const dx = (t.tx - t.rx) * pLerp, dy = (t.ty - t.ry) * pLerp;
+    t.rx += dx; t.ry += dy;
+    t.runPhase += Math.hypot(dx, dy) * 0.65 + (m.playing ? dt * 2.4 : 0);
+  }
+  for (let i = 0; i < m.aT.length; i++) {
+    const t = m.aT[i];
+    const dx = (t.tx - t.rx) * pLerp, dy = (t.ty - t.ry) * pLerp;
+    t.rx += dx; t.ry += dy;
+    t.runPhase += Math.hypot(dx, dy) * 0.65 + (m.playing ? dt * 2.4 : 0);
+  }
 
   drawPitch();
   matchRaf = requestAnimationFrame(matchLoop);
@@ -1652,7 +2146,7 @@ function simMinute() {
   const car = pick(att.slice(1));
   const nx = clamp(car.bx + (hBall ? 14 : -14) + rand(-10, 10), 6, 94);
   const ny = clamp(car.by + rand(-14, 14), 8, 92);
-  const dist = Math.hypot(nx - m.ball.x, ny - m.ball.y);
+  const dist = Math.hypot(nx - m.ball.rx, ny - m.ball.ry);
   m.ball.tx = nx; m.ball.ty = ny;
   if (dist > 22) m.ball.vz = clamp(dist * 0.028, 0.65, 1.5);
 
@@ -1677,8 +2171,8 @@ function simMinute() {
     if (r < xg * 0.85) {
       if (hBall) { m.hg++; m.st.hSot++; } else { m.ag++; m.st.aSot++; }
       m.netShake = 1.6; m.netSide = hBall ? 1 : -1; m.goalFlash = 1.0;
-      sh.p.goals++; sh.rat = clamp(sh.rat + 1.1, 1, 10);
-      if (as && as !== sh) { as.p.assists++; as.rat = clamp(as.rat + 0.5, 1, 10); }
+      sh.p.goals++; sh.p.mGoals++; sh.rat = clamp(sh.rat + 1.1, 1, 10);
+      if (as && as !== sh) { as.p.assists++; as.p.mAssists++; as.rat = clamp(as.rat + 0.5, 1, 10); }
       const hgEl = document.getElementById('m-hg'), agEl = document.getElementById('m-ag');
       if (hgEl) hgEl.textContent = m.hg; if (agEl) agEl.textContent = m.ag;
       const leg = sh.p.isLegend || (as && as.p.isLegend);
@@ -1694,6 +2188,7 @@ function simMinute() {
     }
   }
 
+  // Throttled DOM stats update (only once per simulated minute)
   const s = m.st, hp = Math.round(s.hTk/(s.hTk+s.aTk)*100);
   const pEl = document.getElementById('ms-poss'); if (pEl) pEl.textContent = `${hp}% - ${100-hp}%`;
   const shEl = document.getElementById('ms-sh'); if (shEl) shEl.textContent = `${s.hSh} - ${s.aSh}`;
@@ -1703,24 +2198,18 @@ function simMinute() {
   if (m.min >= 90) finishMatch();
 }
 
-function projectPt(x, y, z, w, h, m) {
-  if (m.cam === 'top2d') {
+function projectPt(x, y, z, w, h, cam) {
+  if (cam === 'top2d') {
     const pad = 16;
     return { sx: pad + (x/100)*(w-pad*2), sy: pad + (y/100)*(h-pad*2) - z*4, sc: 1 };
   }
-  if (m.cam === 'behind3d') {
+  if (cam === 'behind3d') {
     const inv = 1 - clamp(x/100, 0, 1);
     const persp = 0.36 + inv * 0.64;
     return { sx: w*0.5 + ((y-50)/50)*(w*0.47)*persp, sy: h*0.23 + inv*(h*0.7) - z*9*persp, sc: persp*1.12 };
   }
-  // DEFAULT: 2.5D TV Broadcast
-  const ny = clamp(y/100, 0, 1), persp = 0.66 + ny * 0.34;
-  const pan = (m.camX - 50) * 0.22;
-  return {
-    sx: w*0.5 + ((x - 50 - pan)/50)*(w*0.47)*persp*m.camZoom,
-    sy: h*0.26 + ny*(h*0.65) - z*8.5*persp,
-    sc: persp * (0.92 + (m.camZoom - 1)*0.8)
-  };
+  const ny = clamp(y/100, 0, 1), persp = 0.68 + ny * 0.32;
+  return { sx: w*0.5 + ((x-50)/50)*(w*0.47)*persp, sy: h*0.26 + ny*(h*0.65) - z*8.5*persp, sc: persp*0.95 };
 }
 
 function drawQuad(ctx, pts, fill, stroke = null) {
@@ -1731,40 +2220,75 @@ function drawQuad(ctx, pts, fill, stroke = null) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
 }
 
+// OFFSCREEN BACKGROUND CANVAS CACHING (Pre-rendered ONCE per resize/cam change!)
+function ensureBgCache(w, h, m) {
+  const key = `${w}x${h}_${m.cam}`;
+  if (bgCanvas && bgMeta === key) return;
+  if (!bgCanvas) bgCanvas = document.createElement('canvas');
+  bgCanvas.width = w; bgCanvas.height = h;
+  bgMeta = key;
+  const ctx = bgCanvas.getContext('2d');
+
+  if (m.cam !== 'top2d') {
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+    [w*0.18, w*0.82].forEach(lx => {
+      const g = ctx.createRadialGradient(lx, h*0.04, 2, lx, h*0.04, w*0.22);
+      g.addColorStop(0, 'rgba(254,249,195,0.34)'); g.addColorStop(1, 'rgba(254,249,195,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h*0.35);
+    });
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h*0.06, w, h*0.19);
+  } else {
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+  }
+
+  for (let i = 0; i < 10; i++) {
+    drawQuad(ctx, [
+      projectPt(i*10,0,0,w,h,m.cam), projectPt((i+1)*10,0,0,w,h,m.cam),
+      projectPt((i+1)*10,100,0,w,h,m.cam), projectPt(i*10,100,0,w,h,m.cam)
+    ], i%2===0 ? '#15803d' : '#166534');
+  }
+
+  const ln = (x1,y1,x2,y2) => {
+    const a = projectPt(x1,y1,0,w,h,m.cam), b = projectPt(x2,y2,0,w,h,m.cam);
+    ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke();
+  };
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 1.6;
+  ln(0,0,100,0); ln(100,0,100,100); ln(100,100,0,100); ln(0,100,0,0); ln(50,0,50,100);
+  ln(0,22,16,22); ln(16,22,16,78); ln(16,78,0,78); ln(100,22,84,22); ln(84,22,84,78); ln(84,78,100,78);
+}
+
 function drawHumanoid(ctx, t, cl, p, m) {
-  const s = p.sc, px = p.sx, py = p.sy, sw = Math.sin(t.phase) * 4.5 * s;
+  const s = p.sc, px = p.sx, py = p.sy, sw = Math.sin(t.runPhase) * 4.5 * s;
   const leg = t.p && t.p.isLegend;
 
   if (leg) {
-    const pulse = 1 + Math.sin(m.tick * 0.14) * 0.14;
+    const pulse = 1 + Math.sin(m.timeSec * 6) * 0.12;
     ctx.beginPath(); ctx.ellipse(px, py + 1*s, 13*s*pulse, 5.5*s*pulse, 0, 0, Math.PI*2);
     ctx.strokeStyle = 'rgba(251,191,36,0.95)'; ctx.lineWidth = 2.2*s; ctx.stroke();
   }
-  // Shadow
   ctx.beginPath(); ctx.ellipse(px, py + 1.5*s, 7.5*s, 3*s, 0, 0, Math.PI*2);
   ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fill();
-  // Legs
+
   ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5*s; ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(px - 2*s, py - 6*s); ctx.lineTo(px - 2.4*s + sw, py + 0.5*s);
   ctx.moveTo(px + 2*s, py - 6*s); ctx.lineTo(px + 2.4*s - sw, py + 0.5*s);
   ctx.stroke();
-  // Shorts
+
   ctx.fillStyle = cl.c2; ctx.fillRect(px - 4*s, py - 10*s, 8*s, 4.5*s);
-  // Jersey Torso
   ctx.fillStyle = cl.c1; ctx.fillRect(px - 4.6*s, py - 18*s, 9.2*s, 8.8*s);
   ctx.strokeStyle = leg ? '#fbbf24' : cl.c2; ctx.lineWidth = 1.2*s;
   ctx.strokeRect(px - 4.6*s, py - 18*s, 9.2*s, 8.8*s);
-  // Number
+
   ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(7, Math.round(7.5*s))}px sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.num, px, py - 13.5*s);
-  // Head & Hair
+
   ctx.beginPath(); ctx.arc(px, py - 21.5*s, 3.5*s, 0, Math.PI*2); ctx.fillStyle = t.skin; ctx.fill();
   ctx.beginPath(); ctx.arc(px, py - 22.8*s, 3.3*s, Math.PI, Math.PI*2); ctx.fillStyle = t.hair; ctx.fill();
-  // Stamina bar
+
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(px - 8*s, py + 4*s, 16*s, 2.5*s);
   ctx.fillStyle = t.stam > 65 ? '#34d399' : '#fbbf24'; ctx.fillRect(px - 8*s, py + 4*s, 16*s*(t.stam/100), 2.5*s);
-  // Name
+
   ctx.font = `bold ${Math.max(8, Math.round(8.5*s))}px sans-serif`;
   ctx.fillStyle = leg ? '#fde047' : 'rgba(255,255,255,0.92)';
   ctx.fillText((leg ? '👑 ' : '') + (t.p.name || '').split(' ').pop(), px, py - 28*s);
@@ -1772,9 +2296,9 @@ function drawHumanoid(ctx, t, cl, p, m) {
 
 function draw3DGoal(ctx, side, w, h, m) {
   const gx = side === -1 ? 0 : 100, bx = side === -1 ? -3.8 : 103.8, gh = 4.2;
-  const sh = (m.netShake > 0 && m.netSide === side) ? Math.sin(m.tick * 0.9) * m.netShake * 1.4 : 0;
-  const pTL = projectPt(gx,41,gh,w,h,m), pTR = projectPt(gx,59,gh,w,h,m), pBL = projectPt(gx,41,0,w,h,m), pBR = projectPt(gx,59,0,w,h,m);
-  const bTL = projectPt(bx+sh,41,gh*0.85,w,h,m), bTR = projectPt(bx+sh,59,gh*0.85,w,h,m), bBL = projectPt(bx+sh,41,0,w,h,m), bBR = projectPt(bx+sh,59,0,w,h,m);
+  const sh = (m.netShake > 0 && m.netSide === side) ? Math.sin(m.timeSec * 38) * m.netShake * 1.4 : 0;
+  const pTL = projectPt(gx,41,gh,w,h,m.cam), pTR = projectPt(gx,59,gh,w,h,m.cam), pBL = projectPt(gx,41,0,w,h,m.cam), pBR = projectPt(gx,59,0,w,h,m.cam);
+  const bTL = projectPt(bx+sh,41,gh*0.85,w,h,m.cam), bTR = projectPt(bx+sh,59,gh*0.85,w,h,m.cam), bBL = projectPt(bx+sh,41,0,w,h,m.cam), bBR = projectPt(bx+sh,59,0,w,h,m.cam);
   drawQuad(ctx, [pTL,pTR,bTR,bTL], 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.35)');
   drawQuad(ctx, [bTL,bTR,bBR,bBL], 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.35)');
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6;
@@ -1785,49 +2309,28 @@ function drawPitch() {
   const c = document.getElementById('match-canvas'); if (!c || !activeMatch) return;
   const m = activeMatch, ctx = c.getContext('2d'), w = c.width, h = c.height;
 
+  // 1) Instant blit of cached static 2.5D stadium & pitch!
+  ensureBgCache(w, h, m);
+  ctx.drawImage(bgCanvas, 0, 0);
+
+  // 2) Animated crowd (celebrates on goal!)
   if (m.cam !== 'top2d') {
-    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
-    // Floodlights
-    [w*0.18, w*0.82].forEach(lx => {
-      const g = ctx.createRadialGradient(lx, h*0.04, 2, lx, h*0.04, w*0.22);
-      g.addColorStop(0, 'rgba(254,249,195,0.35)'); g.addColorStop(1, 'rgba(254,249,195,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h*0.35);
-    });
-    // Stands & Crowd
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h*0.06, w, h*0.19);
-    const amp = m.goalFlash > 0 ? 5 * m.goalFlash : 0.8;
-    m.crowd.forEach(cd => {
-      ctx.fillStyle = (m.goalFlash > 0.3 && Math.random() < 0.25) ? '#fde047' : cd.col;
-      ctx.fillRect(cd.rx*w, h*0.08 + cd.ry*(h*0.14) - Math.abs(Math.sin(m.tick*0.2 + cd.off))*amp, 3, 3);
-    });
-  } else {
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+    const amp = m.goalFlash > 0 ? 5.5 * m.goalFlash : 0.7;
+    for (let i = 0; i < m.crowd.length; i++) {
+      const cd = m.crowd[i];
+      ctx.fillStyle = (m.goalFlash > 0.3 && i % 4 === 0) ? '#fde047' : cd.col;
+      ctx.fillRect(cd.rx*w, h*0.08 + cd.ry*(h*0.14) - Math.abs(Math.sin(m.timeSec*8 + cd.off))*amp, 3, 3);
+    }
+    draw3DGoal(ctx, -1, w, h, m);
+    draw3DGoal(ctx, 1, w, h, m);
   }
 
-  // Striped Turf
-  for (let i = 0; i < 10; i++) {
-    drawQuad(ctx, [
-      projectPt(i*10,0,0,w,h,m), projectPt((i+1)*10,0,0,w,h,m),
-      projectPt((i+1)*10,100,0,w,h,m), projectPt(i*10,100,0,w,h,m)
-    ], i%2===0 ? '#15803d' : '#166534');
-  }
-
-  // Pitch Lines
-  const ln = (x1,y1,x2,y2) => {
-    const a = projectPt(x1,y1,0,w,h,m), b = projectPt(x2,y2,0,w,h,m);
-    ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke();
-  };
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.6;
-  ln(0,0,100,0); ln(100,0,100,100); ln(100,100,0,100); ln(0,100,0,0); ln(50,0,50,100);
-  ln(0,22,16,22); ln(16,22,16,78); ln(16,78,0,78); ln(100,22,84,22); ln(84,22,84,78); ln(84,78,100,78);
-
-  if (m.cam !== 'top2d') { draw3DGoal(ctx, -1, w, h, m); draw3DGoal(ctx, 1, w, h, m); }
-
-  // Depth-sorted Players
+  // 3) Depth-sorted Players using smooth (rx, ry)
   const ents = [...m.hT.map(t=>({t,cl:m.hc})), ...m.aT.map(t=>({t,cl:m.ac}))];
-  ents.sort((a,b) => m.cam === 'behind3d' ? b.t.x - a.t.x : a.t.y - b.t.y);
-  ents.forEach(({t, cl}) => {
-    const p = projectPt(t.x, t.y, 0, w, h, m);
+  ents.sort((a,b) => m.cam === 'behind3d' ? b.t.rx - a.t.rx : a.t.ry - b.t.ry);
+  for (let i = 0; i < ents.length; i++) {
+    const {t, cl} = ents[i];
+    const p = projectPt(t.rx, t.ry, 0, w, h, m.cam);
     if (m.cam === 'top2d') {
       if (t.p?.isLegend) { ctx.beginPath(); ctx.arc(p.sx,p.sy,14,0,Math.PI*2); ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2.5; ctx.stroke(); }
       ctx.beginPath(); ctx.arc(p.sx,p.sy,10,0,Math.PI*2); ctx.fillStyle=cl.c1; ctx.fill(); ctx.strokeStyle=cl.c2; ctx.lineWidth=2; ctx.stroke();
@@ -1835,11 +2338,11 @@ function drawPitch() {
     } else {
       drawHumanoid(ctx, t, cl, p, m);
     }
-  });
+  }
 
-  // 3D Ball & Shadow
-  const bg = projectPt(m.ball.x, m.ball.y, 0, w, h, m);
-  const ba = projectPt(m.ball.x, m.ball.y, m.ball.z, w, h, m);
+  // 4) 3D Ball & Ground Shadow
+  const bg = projectPt(m.ball.rx, m.ball.ry, 0, w, h, m.cam);
+  const ba = projectPt(m.ball.rx, m.ball.ry, m.ball.z, w, h, m.cam);
   ctx.beginPath(); ctx.ellipse(bg.sx, bg.sy+1, 5*bg.sc, 2.2*bg.sc, 0, 0, Math.PI*2);
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
   ctx.beginPath(); ctx.arc(ba.sx, ba.sy, (4.5 + m.ball.z*0.4)*ba.sc, 0, Math.PI*2);
@@ -1862,7 +2365,7 @@ window.openLiveSubModal = function() {
   activeMatch.playing = false;
   const uc = G.clubs[G.userClubId], ts = activeMatch.uHome ? activeMatch.hT : activeMatch.aT;
   const onIds = new Set(ts.map(t=>t.pid));
-  const bench = uc.squad.filter(p => !onIds.has(p.id)).slice(0, 7);
+  const bench = (uc.bench || []).map(id => uc.squad.find(p => p.id === id)).filter(p => p && !onIds.has(p.id));
   openModal(`
     <div class="flex justify-between items-center" style="margin-bottom:10px;">
       <strong>실시간 전술 & 교체 (남은 교체: ${activeMatch.subs})</strong>
@@ -1878,7 +2381,7 @@ window.openLiveSubModal = function() {
         <div><label class="text-muted">IN</label><select id="sub-in" class="inp w-full">${bench.map(p=>`<option value="${p.id}">${p.pos} ${p.name} (${p.ovr})</option>`).join('')}</select></div>
       </div>
       <button onclick="execLiveSub()" class="btn btn-emerald w-full">교체 실행</button>
-    ` : '<div class="text-xs text-rose">교체 불가</div>'}
+    ` : '<div class="text-xs text-rose">교체 가능한 벤치 선수가 없습니다.</div>'}
   `);
 };
 
@@ -1901,23 +2404,66 @@ function finishMatch() {
   } else addLog(90, `🏁 경기 종료! ${m.hc.name} ${m.hg} : ${m.ag} ${m.ac.name}`, 'text-emerald font-bold');
 
   if (!m.nm.friendly) {
+    // Credit apps, ratings, clean sheets for both teams
+    m.hT.forEach(t => { t.p.apps++; t.p.mApps++; t.p.ratSum += t.rat; t.p.mRatSum += t.rat; if (m.ag === 0 && t.p.pos === 'GK') { t.p.cs++; t.p.mCs++; } });
+    m.aT.forEach(t => { t.p.apps++; t.p.mApps++; t.p.ratSum += t.rat; t.p.mRatSum += t.rat; if (m.hg === 0 && t.p.pos === 'GK') { t.p.cs++; t.p.mCs++; } });
+
     if (m.nm.isArr) { m.nm.ref[2]=1; m.nm.ref[3]=m.hg; m.nm.ref[4]=m.ag; recordTable(G.clubs[G.userClubId].nat, G.clubs[G.userClubId].div, m.nm.h, m.nm.a, m.hg, m.ag); }
     else if (m.nm.ref) { m.nm.ref.played=true; m.nm.ref.hg=m.hg; m.nm.ref.ag=m.ag; m.nm.ref.w=m.hg>m.ag?m.nm.h:m.nm.a; }
-    addInbox(G, `경기 결과: ${m.hc.name} ${m.hg}-${m.ag} ${m.ac.name}`, `${m.nm.comp} 종료`);
+
+    const uGoals = m.uHome ? m.hg : m.ag, oGoals = m.uHome ? m.ag : m.hg;
+    if (uGoals > oGoals) G.confidence = clamp(G.confidence + 2, 0, 100);
+    else if (uGoals < oGoals) G.confidence = clamp(G.confidence - 2, 0, 100);
+    addNews(G, 'match', `⚽ 경기 결과: ${m.hc.name} ${m.hg} : ${m.ag} ${m.ac.name}`, `${m.nm.comp} 경기가 종료되었습니다.`);
   }
   const ex = document.getElementById('m-exit-btn'); if (ex) ex.classList.remove('hidden');
   const pb = document.getElementById('m-play-btn'); if (pb) pb.classList.add('hidden');
   const ib = document.getElementById('m-inst-btn'); if (ib) ib.classList.add('hidden');
 }
 
-// ---------- SEASON ROLLOVER ----------
+// ---------- SEASON END AWARDS CEREMONY & ROLLOVER ----------
 function openSeasonEnd() {
+  const uc = G.clubs[G.userClubId];
+  const leagueClubs = Object.values(G.clubs).filter(c => c.nat === uc.nat && c.div === uc.div);
+  const allLeagueP = leagueClubs.flatMap(c => c.squad.map(p => ({ p, club: c, avg: p.apps ? p.ratSum/p.apps : 0 })));
+  const allEuropeP = Object.values(G.clubs).flatMap(c => c.squad.map(p => ({ p, club: c, score: p.goals*3 + p.assists*2 + (p.apps?p.ratSum/p.apps:0)*4 + p.ovr*0.4 })));
+
+  const ballon = allEuropeP.sort((a,b) => b.score - a.score)[0];
+  const poty = [...allLeagueP].sort((a,b) => b.avg - a.avg)[0];
+  const topS = [...allLeagueP].sort((a,b) => b.p.goals - a.p.goals)[0];
+  const topA = [...allLeagueP].sort((a,b) => b.p.assists - a.p.assists)[0];
+  const glove = allLeagueP.filter(x => x.p.pos === 'GK').sort((a,b) => b.p.cs - a.p.cs)[0];
+  const tbl = getSortedTable(uc.nat, uc.div);
+  const champ = G.clubs[tbl[0].id];
+
+  const seasonRec = {
+    year: G.year, league: `${NATIONS[uc.nat].flag} ${NATIONS[uc.nat]['d'+uc.div]}`,
+    ballonDor: ballon ? `${ballon.p.name} (${ballon.club.name})` : '-',
+    poty: poty ? `${poty.p.name} (${poty.club.name})` : '-',
+    moty: `${champ.mgr} (${champ.name})`,
+    topScorer: topS ? `${topS.p.name} (${topS.p.goals}골)` : '-',
+    topAssist: topA ? `${topA.p.name} (${topA.p.assists}도움)` : '-',
+    goldenGlove: glove ? `${glove.p.name} (${glove.p.cs}CS)` : '-'
+  };
+  G.awards.seasons.unshift(seasonRec);
+
   openModal(`
-    <h2 class="text-lg font-black" style="margin:0 0 10px;">🏆 ${G.year}/${G.year+1} 시즌 결산</h2>
-    <p class="text-xs text-muted" style="margin:0 0 14px;">유럽 4대 리그 1·2부 승강제(3팀 승격 / 3팀 강등)가 적용되고 다음 시즌이 개막합니다.</p>
+    <div style="text-align:center; margin-bottom:14px;">
+      <div class="badge icon-badge" style="padding:4px 12px; font-size:11px; margin-bottom:6px;">👑 SEASON AWARDS CEREMONY</div>
+      <h2 class="text-lg font-black text-gold" style="margin:0;">${G.year}/${G.year+1} 시즌 결산 시상식</h2>
+    </div>
+    <div class="flex flex-col gap-2 text-xs" style="margin-bottom:14px;">
+      <div class="card legend-card"><strong>👑 유럽 발롱도르:</strong> ${seasonRec.ballonDor}</div>
+      <div class="card"><strong>🏆 리그 올해의 선수:</strong> ${seasonRec.poty}</div>
+      <div class="card"><strong>👔 리그 올해의 감독:</strong> ${seasonRec.moty}</div>
+      <div class="card"><strong>⚽ 득점왕 / 🎯 도움왕:</strong> ${seasonRec.topScorer} · ${seasonRec.topAssist}</div>
+      <div class="card"><strong>🧤 골든 글러브:</strong> ${seasonRec.goldenGlove}</div>
+    </div>
+    <p class="text-xs text-muted" style="margin:0 0 12px;">유럽 4대 리그 1·2부 승강제(3팀 승격 / 3팀 강등)가 적용되고 다음 시즌이 개막합니다.</p>
     <button onclick="startNextSeason()" class="btn btn-emerald w-full">다음 시즌 (${G.year+1}/${G.year+2}) 시작 →</button>
   `);
 }
+
 window.startNextSeason = function() {
   G.uclQual = {};
   Object.keys(NATIONS).forEach(nat => {
@@ -1927,9 +2473,10 @@ window.startNextSeason = function() {
     [0,1,2].forEach(i => G.clubs[t2[i].id].div = 1);
   });
   Object.values(G.clubs).forEach(c => {
-    c.squad.forEach(p => { p.age++; p.apps=0; p.goals=0; p.assists=0; });
+    c.mPts=0; c.mW=0; c.mD=0; c.mL=0; c.mGf=0; c.mGa=0; c.streak=0;
+    c.squad.forEach(p => { p.age++; p.apps=0; p.goals=0; p.assists=0; p.cs=0; p.ratSum=0; p.mApps=0; p.mGoals=0; p.mAssists=0; p.mCs=0; p.mRatSum=0; });
     c.youth.push(makePlayer(pick(['GK','DF','MF','FW']), c.rep-18, c.nat, c.id, 16));
-    autoLineup(c);
+    applySquadPreset(c, c.id === G.userClubId ? (c.activePreset || 'first') : 'first');
   });
   G.season++; G.year++; G.day = 0;
   initComps(G);
@@ -1952,13 +2499,14 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-leg-home').addEventListener('click', () => setLeg('home'));
 
   document.getElementById('btn-start-career').addEventListener('click', () => {
-    const mgr = (document.getElementById('inp-mgr').value || '').trim() || '김성수';
+    const mgr = (document.getElementById('inp-mgr').value || '').trim() || '박성수 감독';
     G = createWorld(mgr, sClubId, sLegMode);
-    compNat = G.clubs[G.userClubId].nat;
-    compView = String(G.clubs[G.userClubId].div);
+    const uc = G.clubs[G.userClubId];
+    compNat = uc.nat; compView = String(uc.div);
+    recNat = uc.nat; recDiv = uc.div;
     saveSlot(0, true);
     enterGame();
-    showToast(`${G.clubs[G.userClubId].name} 커리어 시작!`);
+    showToast(`${uc.name} 커리어 시작!`);
   });
 
   document.getElementById('start-json-file').addEventListener('change', importJSON);
@@ -1993,7 +2541,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const stopMsg = advanceOneDay(false);
       if (stopMsg) {
         stopAuto();
-        if (stopMsg !== 'end') showToast(stopMsg);
+        if (stopMsg !== 'end' && stopMsg !== 'award') showToast(stopMsg);
         updateHeader(); switchTab(currentTab);
       }
     }, paceMs);
